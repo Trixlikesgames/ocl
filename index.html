@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oats Challenge List</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --surface: #161922;
+      --surface-2: #1f2430;
+      --border: #2a3140;
+      --text: #eef1f7;
+      --muted: #939bb0;
+      --accent: #f0b443;
+      --accent-hover: #f7c25b;
+      --accent-ink: #14120c;
+      --blue: #4f8ef7;
+      --purple: #9b72f2;
+      --danger: #e05252;
+      --danger-hover: #ee6868;
+      --success: #3fb97a;
+      --btn-hover: #282f3f;
+      --admin-banner-bg: #241e12;
+      --brand-icon-bg: #272013;
+      --completed-card-bg: #142019;
+      --backdrop: rgba(0, 0, 0, 0.72);
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-2: #eef1f6;
+      --border: #d5dce8;
+      --text: #161b26;
+      --muted: #5a6478;
+      --accent: #d48b17;
+      --accent-hover: #b8750d;
+      --accent-ink: #ffffff;
+      --blue: #2563eb;
+      --purple: #7c3aed;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success: #16a34a;
+      --btn-hover: #e2e7f0;
+      --admin-banner-bg: #fef6e7;
+      --brand-icon-bg: #fef3dc;
+      --completed-card-bg: #eefaf2;
+      --backdrop: rgba(15, 23, 42, 0.45);
+    }
+
+    [data-theme="blue"] {
+      --bg: #081326;
+      --surface: #0f203d;
+      --surface-2: #173059;
+      --border: #27487a;
+      --text: #e8f1ff;
+      --muted: #8fb0dc;
+      --accent: #38bdf8;
+      --accent-hover: #5ccbff;
+      --accent-ink: #061526;
+      --blue: #60a5fa;
+      --purple: #818cf8;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --success: #2dd4bf;
+      --btn-hover: #1e3d6e;
+      --admin-banner-bg: #0d2b4d;
+      --brand-icon-bg: #0d2b4d;
+      --completed-card-bg: #0b2c36;
+      --backdrop: rgba(3, 10, 24, 0.78);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .container { max-width: 1140px; margin: 0 auto; padding: 20px; }
+
+    .icon {
+      width: 16px; height: 16px; stroke: currentColor; fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+    }
+
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 9px; background: var(--brand-icon-bg);
+      border: 1px solid var(--accent); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-icon .icon { width: 20px; height: 20px; }
+    .brand h1 { margin: 0; font-size: 1.65rem; letter-spacing: -0.02em; color: var(--text); }
+
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .user-badge {
+      background: var(--surface); border: 1px solid var(--border); padding: 6px 12px;
+      border-radius: 7px; font-size: 0.88rem; color: var(--text);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .user-badge strong { color: var(--accent); }
+
+    .admin-pill {
+      background: rgba(240, 180, 67, 0.16); border: 1px solid var(--accent); color: var(--accent);
+      border-radius: 4px; padding: 1px 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    }
+
+    .mod-pill {
+      background: rgba(79, 142, 247, 0.16); border: 1px solid var(--blue); color: var(--blue);
+      border-radius: 4px; padding: 1px 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: 0.9rem; }
+
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--btn-hover); }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); font-weight: 600; }
+    .btn-danger:hover { background: var(--danger-hover); }
+    .btn-success { background: var(--success); color: #0b1912; border-color: var(--success); font-weight: 600; }
+    .btn-sm { padding: 5px 9px; font-size: 0.8rem; }
+
+    .nav-tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px;
+    }
+    .nav-tab {
+      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 7px; padding: 9px 15px; cursor: pointer; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .nav-tab.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .tab-count { background: rgba(0, 0, 0, 0.22); border-radius: 999px; padding: 1px 7px; font-size: 0.75rem; }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .stat-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .stat-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+    .stat-icon.gold { background: rgba(240, 180, 67, 0.14); color: var(--accent); }
+    .stat-icon.green { background: rgba(63, 185, 122, 0.14); color: var(--success); }
+    .stat-icon.purple { background: rgba(155, 114, 242, 0.14); color: var(--purple); }
+    .stat-icon.blue { background: rgba(79, 142, 247, 0.14); color: var(--blue); }
+    .stat-value { font-size: 1.45rem; font-weight: 700; color: var(--text); }
+
+    .progress-wrap { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; height: 9px; overflow: hidden; margin-top: 6px; }
+    .progress-bar { height: 100%; width: 0%; background: var(--success); transition: width 0.2s ease; }
+
+    .controls { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 14px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .input, .select, .textarea { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 11px; outline: none; width: 100%; }
+    .controls-row .input, .controls-row .select { width: auto; }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .search-input { flex: 1; min-width: 220px; }
+
+    .tags-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tag-chip { background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); border-radius: 999px; padding: 4px 11px; font-size: 0.78rem; cursor: pointer; }
+    .tag-chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+    .admin-banner {
+      display: none; background: var(--admin-banner-bg); border: 1px solid var(--accent);
+      border-radius: 9px; padding: 12px 14px; margin-bottom: 16px;
+      align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .admin-banner.active { display: flex; }
+
+    .list { display: flex; flex-direction: column; gap: 10px; }
+
+    .level-group { display: flex; flex-direction: column; }
+
+    .level-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+      padding: 14px 16px; display: grid; grid-template-columns: 60px 1fr auto; gap: 14px; align-items: center;
+      cursor: pointer;
+    }
+    .level-card.completed { border-color: var(--success); background: var(--completed-card-bg); }
+    .level-card.expanded { border-radius: 9px 9px 0 0; }
+
+    .level-drawer {
+      display: none;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 9px 9px;
+      padding: 14px 16px;
+      margin-top: -4px;
+      gap: 14px;
+    }
+    .level-drawer.open {
+      display: grid;
+      grid-template-columns: minmax(240px, 360px) 1fr;
+      align-items: start;
+    }
+
+    .drawer-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .victor-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .victor-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+
+    .rank { font-size: 1.25rem; font-weight: 800; color: var(--accent); text-align: center; }
+    .rank.r1 { color: #f6c445; }
+    .rank.r2 { color: #cfd6e3; }
+    .rank.r3 { color: #d8905a; }
+
+    .level-main { min-width: 0; }
+    .level-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 3px; }
+    .level-name { font-size: 1.08rem; font-weight: 700; color: var(--text); cursor: pointer; }
+    .level-name:hover { text-decoration: underline; }
+    .level-meta { font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; }
+    .level-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    .tag { background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); border-radius: 4px; padding: 2px 7px; font-size: 0.74rem; font-weight: 500; }
+    .tag.wave { color: #56c2ff; border-color: rgba(86, 194, 255, 0.35); background: rgba(86, 194, 255, 0.1); }
+    .tag.ship { color: #ff8c66; border-color: rgba(255, 140, 102, 0.35); background: rgba(255, 140, 102, 0.1); }
+    .tag.timing { color: #f0b443; border-color: rgba(240, 180, 67, 0.35); background: rgba(240, 180, 67, 0.1); }
+    .tag.memory { color: #b78aff; border-color: rgba(183, 138, 255, 0.35); background: rgba(183, 138, 255, 0.1); }
+    .tag.spam { color: #ff6b81; border-color: rgba(255, 107, 129, 0.35); background: rgba(255, 107, 129, 0.1); }
+    .tag.dual { color: #45d1b0; border-color: rgba(69, 209, 176, 0.35); background: rgba(69, 209, 176, 0.1); }
+    .tag.swing { color: #7fa7ff; border-color: rgba(127, 167, 255, 0.35); background: rgba(127, 167, 255, 0.1); }
+    .tag.nong { color: #9ec95b; border-color: rgba(158, 201, 91, 0.35); background: rgba(158, 201, 91, 0.1); }
+
+    .level-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .points { font-size: 0.95rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+    .section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .verif-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+
+    .verif-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+    .verif-embed-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    .verif-embed-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .verif-fallback { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; color: var(--muted); font-size: 0.88rem; }
+    .verif-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .verif-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .verif-title { margin: 0; font-size: 1.08rem; font-weight: 700; }
+    .id-badge { background: var(--surface-2); border: 1px solid var(--border); color: var(--accent); border-radius: 5px; padding: 2px 8px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+    .status-pill { border-radius: 999px; padding: 2px 9px; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; }
+    .status-pill.pending { background: rgba(240, 180, 67, 0.16); color: var(--accent); border: 1px solid var(--accent); }
+    .status-pill.accepted { background: rgba(63, 185, 122, 0.16); color: var(--success); border: 1px solid var(--success); }
+    .status-pill.denied { background: rgba(224, 82, 82, 0.16); color: var(--danger); border: 1px solid var(--danger); }
+    .verif-meta { font-size: 0.83rem; color: var(--muted); }
+    .verif-notes { margin: 0; font-size: 0.9rem; color: var(--text); white-space: pre-wrap; }
+    .reason-note { font-size: 0.83rem; color: var(--danger); background: rgba(224, 82, 82, 0.1); border: 1px solid rgba(224, 82, 82, 0.3); border-radius: 6px; padding: 6px 9px; }
+    .verif-footer { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .empty-state { background: var(--surface); border: 1px dashed var(--border); border-radius: 9px; padding: 40px 20px; text-align: center; color: var(--muted); }
+    .empty-state h3 { margin: 0 0 6px 0; color: var(--text); }
+
+    .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
+    .theme-option { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; cursor: pointer; text-align: left; color: var(--text); display: flex; flex-direction: column; gap: 8px; }
+    .theme-option.active { border-color: var(--accent); background: var(--admin-banner-bg); }
+    .theme-swatches { display: flex; gap: 5px; }
+    .swatch { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(128, 128, 128, 0.35); }
+
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; margin-bottom: 10px; }
+    .check-row input { width: auto; }
+    .status-line { font-size: 0.83rem; color: var(--muted); margin-top: 4px; }
+
+    .lb-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .lb-table th, .lb-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    .lb-table th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .lb-row-me { background: rgba(79, 142, 247, 0.12); }
+    .lb-rank { font-weight: 800; color: var(--muted); width: 52px; }
+    .lb-rank.r1 { color: #f6c445; }
+    .lb-rank.r2 { color: #cfd6e3; }
+    .lb-rank.r3 { color: #d8905a; }
+
+    .mod-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .banned-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .banned-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; background: rgba(224, 82, 82, 0.1); border: 1px solid rgba(224, 82, 82, 0.35); border-radius: 6px; margin-top: 6px; font-size: 0.88rem; }
+
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: var(--backdrop); align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; width: 100%; max-width: 500px; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .modal.modal-wide { max-width: 720px; }
+    .modal h2 { margin: 0 0 14px 0; font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+
+    .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .form-group label { font-size: 0.82rem; color: var(--muted); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tab-btn { flex: 1; padding: 8px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; cursor: pointer; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+    .error-msg { color: var(--danger); font-size: 0.84rem; margin-top: 4px; min-height: 18px; }
+
+    @media (max-width: 720px) {
+      .level-drawer.open { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .level-card { grid-template-columns: 44px 1fr; }
+      .level-right { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 10px; }
+      .form-row, .theme-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </div>
+        <h1>Oats Challenge List</h1>
+      </div>
+      <div class="header-actions">
+        <button id="exportJsonBtn" class="btn" type="button">Export JSON</button>
+        <button id="settingsBtn" class="btn" type="button">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+        <button id="leaderboardBtn" class="btn" type="button">
+          <svg class="icon" style="color:var(--accent);" viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+          <span>Leaderboard</span>
+        </button>
+        <div id="accountArea"></div>
+        <button id="modBtn" class="btn" type="button">
+          <svg class="icon" style="color:var(--blue);" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span id="modBtnText">Mod</span>
+        </button>
+        <button id="adminBtn" class="btn" type="button">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span id="adminBtnText">Admin</span>
+        </button>
+      </div>
+    </header>
+
+    <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none;" />
+
+    <nav class="nav-tabs">
+      <button id="tabList" class="nav-tab active" type="button"><span>Challenge List</span></button>
+      <button id="tabSubmissions" class="nav-tab" type="button">
+        <span>Submissions</span>
+        <span class="tab-count" id="compPendingCount">0</span>
+      </button>
+      <button id="tabLevelSubmissions" class="nav-tab" type="button">
+        <span>Level Submissions</span>
+        <span class="tab-count" id="lvlPendingCount">0</span>
+      </button>
+      <button id="tabVerifications" class="nav-tab" type="button">
+        <span>open verifications</span>
+        <span class="tab-count" id="verifCount">0</span>
+      </button>
+    </nav>
+
+    <div id="viewList">
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-label">Total Points</div>
+            <div class="stat-icon gold"><svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          </div>
+          <div class="stat-value" id="statPoints">0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-label">Completed</div>
+            <div class="stat-icon green"><svg class="icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+          </div>
+          <div class="stat-value"><span id="statCompleted">0</span> / <span id="statTotal">0</span></div>
+          <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-label">Player Tier</div>
+            <div class="stat-icon purple"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg></div>
+          </div>
+          <div class="stat-value" id="statTier">Unranked</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-label">Account</div>
+            <div class="stat-icon blue"><svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+          </div>
+          <div class="stat-value" id="statAccount" style="font-size: 1.1rem;">Guest</div>
+        </div>
+      </section>
+
+      <div id="adminBanner" class="admin-banner">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <svg class="icon" style="color:var(--accent);" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <strong id="staffBannerText">Staff Mode Active</strong>
+        </div>
+        <div id="adminBannerActions" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="addChallengeBtn" class="btn btn-primary btn-sm" type="button">+ Add Challenge</button>
+          <button id="importJsonBtn" class="btn btn-sm" type="button">Import JSON</button>
+          <button id="clearAllBtn" class="btn btn-danger btn-sm" type="button">Clear All Challenges</button>
+          <button id="exitAdminBtn" class="btn btn-sm" type="button">Lock</button>
+        </div>
+      </div>
+
+      <section class="controls">
+        <div class="controls-row">
+          <input id="searchInput" class="input search-input" type="text" placeholder="Search by name, creator, or verifier..." />
+          <select id="statusFilter" class="select">
+            <option value="all">All Status</option>
+            <option value="completed">Completed</option>
+            <option value="uncompleted">Uncompleted</option>
+          </select>
+          <select id="sortSelect" class="select">
+            <option value="rank">Sort: Rank</option>
+            <option value="points-desc">Sort: Points (High → Low)</option>
+            <option value="points-asc">Sort: Points (Low → High)</option>
+            <option value="name">Sort: Name (A → Z)</option>
+          </select>
+        </div>
+        <div class="tags-bar" id="tagsBar"></div>
+      </section>
+
+      <main id="challengeList" class="list"></main>
+    </div>
+
+    <div id="viewSubmissions" style="display:none;">
+      <div class="section-header">
+        <div>
+          <h2 style="margin:0; font-size:1.3rem;">Completion Submissions</h2>
+          <div style="color:var(--muted); font-size:0.88rem;">Records submitted for challenges. Mods and Admins can accept or deny.</div>
+        </div>
+        <button id="openCompSubModalBtn" class="btn btn-primary" type="button">+ Submit Completion</button>
+      </div>
+      <div class="filter-pills" id="compFilterPills">
+        <button class="tag-chip active" data-comp-filter="all" type="button">All</button>
+        <button class="tag-chip" data-comp-filter="pending" type="button">Pending</button>
+        <button class="tag-chip" data-comp-filter="accepted" type="button">Accepted</button>
+        <button class="tag-chip" data-comp-filter="denied" type="button">Denied</button>
+      </div>
+      <div id="completionSubmissionsGrid" class="verif-grid"></div>
+    </div>
+
+    <div id="viewLevelSubmissions" style="display:none;">
+      <div class="section-header">
+        <div>
+          <h2 style="margin:0; font-size:1.3rem;">Level Submissions</h2>
+          <div style="color:var(--muted); font-size:0.88rem;">Submit a level (including a verification video) to get placed on the Oats Challenge List.</div>
+        </div>
+        <button id="openLvlSubModalBtn" class="btn btn-primary" type="button">+ Submit Level</button>
+      </div>
+      <div class="filter-pills" id="lvlFilterPills">
+        <button class="tag-chip active" data-lvl-filter="all" type="button">All</button>
+        <button class="tag-chip" data-lvl-filter="pending" type="button">Pending</button>
+        <button class="tag-chip" data-lvl-filter="accepted" type="button">Accepted</button>
+        <button class="tag-chip" data-lvl-filter="denied" type="button">Denied</button>
+      </div>
+      <div id="levelSubmissionsGrid" class="verif-grid"></div>
+    </div>
+
+    <div id="viewVerifications" style="display:none;">
+      <div class="section-header">
+        <div>
+          <h2 style="margin:0; font-size:1.3rem;">open verifications</h2>
+          <div style="color:var(--muted); font-size:0.88rem;">Levels looking for a verifier with a showcase link.</div>
+        </div>
+        <button id="openVerifModalBtn" class="btn btn-primary" type="button">+ Post Verification</button>
+      </div>
+      <div id="verificationsGrid" class="verif-grid"></div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Challenge Modal -->
+  <div id="challengeModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="challengeModalTitle">Add Challenge</h2>
+      <input type="hidden" id="editId" />
+      <div class="form-group">
+        <label for="chName">Challenge Name *</label>
+        <input id="chName" class="input" type="text" placeholder="e.g. Oats Trial" />
+      </div>
+      <div class="form-group">
+        <label for="chVerificationVideo">Verification Video URL (YouTube, Medal, etc.) *</label>
+        <input id="chVerificationVideo" class="input" type="url" placeholder="https://www.youtube.com/watch?v=... or https://medal.tv/..." />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="chCreator">Creator</label>
+          <input id="chCreator" class="input" type="text" placeholder="Creator name" />
+        </div>
+        <div class="form-group">
+          <label for="chVerifier">Verifier</label>
+          <input id="chVerifier" class="input" type="text" placeholder="Verifier name" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="chLength">Length</label>
+          <input id="chLength" class="input" type="text" placeholder="e.g. 0m 32s" />
+        </div>
+        <div class="form-group">
+          <label for="chPoints">Points</label>
+          <input id="chPoints" class="input" type="number" step="0.01" min="0" placeholder="100" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="chTags">Tags (comma separated)</label>
+        <input id="chTags" class="input" type="text" placeholder="Wave, Timing, Memory, Ship" />
+      </div>
+      <div class="form-group">
+        <label for="chLevelId">Level ID (optional)</label>
+        <input id="chLevelId" class="input" type="text" placeholder="Geometry Dash Level ID" />
+      </div>
+      <div id="challengeError" class="error-msg"></div>
+      <div class="modal-actions">
+        <button class="btn" data-close="challengeModal" type="button">Cancel</button>
+        <button id="saveChallengeBtn" class="btn btn-primary" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Details Modal -->
+  <div id="detailModal" class="modal-backdrop">
+    <div class="modal modal-wide">
+      <h2 id="detailTitle">Challenge</h2>
+      <div id="detailBody" style="font-size:0.92rem; color:var(--text);"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" data-close="detailModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Other Modals -->
+  <div id="modAuthModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Mod Access</h2>
+      <div class="form-group">
+        <label for="modCodeInput">Enter Mod Code</label>
+        <input id="modCodeInput" class="input" type="password" placeholder="Passcode" />
+        <div id="modAuthError" class="error-msg"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" data-close="modAuthModal" type="button">Cancel</button>
+        <button id="modAuthSubmit" class="btn btn-primary" type="button">Unlock Mod</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="completionSubModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Submit Level Completion</h2>
+      <div class="form-group">
+        <label for="compChallengeSelect">Challenge *</label>
+        <select id="compChallengeSelect" class="select"></select>
+      </div>
+      <div class="form-group">
+        <label for="compProofLink">Proof Link (YouTube, Medal, etc.) *</label>
+        <input id="compProofLink" class="input" type="url" placeholder="https://www.youtube.com/watch?v=... or https://medal.tv/..." />
+      </div>
+      <div class="form-group">
+        <label for="compNotes">Notes (optional)</label>
+        <textarea id="compNotes" class="textarea" rows="2" placeholder="FPS, CBF, raw footage info..."></textarea>
+      </div>
+      <div id="compSubError" class="error-msg"></div>
+      <div class="modal-actions">
+        <button class="btn" data-close="completionSubModal" type="button">Cancel</button>
+        <button id="saveCompSubBtn" class="btn btn-primary" type="button">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="levelSubModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Submit Level for List Placement</h2>
+      <div class="form-group">
+        <label for="lvlName">Level Name *</label>
+        <input id="lvlName" class="input" type="text" placeholder="e.g. Oat Blitz" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="lvlId">Level ID *</label>
+          <input id="lvlId" class="input" type="text" placeholder="e.g. 10948271" />
+        </div>
+        <div class="form-group">
+          <label for="lvlPoints">Suggested Points</label>
+          <input id="lvlPoints" class="input" type="number" step="0.01" min="0" placeholder="100" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="lvlCreator">Creator</label>
+          <input id="lvlCreator" class="input" type="text" placeholder="Creator name" />
+        </div>
+        <div class="form-group">
+          <label for="lvlVerifier">Verifier</label>
+          <input id="lvlVerifier" class="input" type="text" placeholder="Verifier name" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="lvlLength">Length</label>
+          <input id="lvlLength" class="input" type="text" placeholder="e.g. 0m 28s" />
+        </div>
+        <div class="form-group">
+          <label for="lvlTags">Tags (comma separated)</label>
+          <input id="lvlTags" class="input" type="text" placeholder="Wave, Timing, Spam" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="lvlShowcase">Verification Video Link *</label>
+        <input id="lvlShowcase" class="input" type="url" placeholder="https://www.youtube.com/watch?v=... or https://medal.tv/..." />
+      </div>
+      <div class="form-group">
+        <label for="lvlNotes">Notes (optional)</label>
+        <textarea id="lvlNotes" class="textarea" rows="2" placeholder="Placement reasoning, notes..."></textarea>
+      </div>
+      <div id="lvlSubError" class="error-msg"></div>
+      <div class="modal-actions">
+        <button class="btn" data-close="levelSubModal" type="button">Cancel</button>
+        <button id="saveLvlSubBtn" class="btn btn-primary" type="button">Submit Level</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="denyModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Deny Submission</h2>
+      <div class="form-group">
+        <label for="denyReasonInput">Reason (optional)</label>
+        <textarea id="denyReasonInput" class="textarea" rows="3" placeholder="e.g. Missing verification video, too short, duplicate..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" data-close="denyModal" type="button">Cancel</button>
+        <button id="confirmDenyBtn" class="btn btn-danger" type="button">Deny</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="verificationModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Post Open Verification</h2>
+      <div class="form-group">
+        <label for="verifName">Level Name *</label>
+        <input id="verifName" class="input" type="text" placeholder="e.g. OatWave Challenge" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="verifLevelId">Level ID *</label>
+          <input id="verifLevelId" class="input" type="text" placeholder="e.g. 104829104" />
+        </div>
+        <div class="form-group">
+          <label for="verifDifficulty">Difficulty / Est. Points</label>
+          <input id="verifDifficulty" class="input" type="text" placeholder="e.g. ~120 pts" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="verifLink">Showcase Link (YouTube, Medal, etc.) *</label>
+        <input id="verifLink" class="input" type="url" placeholder="https://www.youtube.com/watch?v=... or https://medal.tv/..." />
+      </div>
+      <div class="form-group">
+        <label for="verifNotes">Notes (optional)</label>
+        <textarea id="verifNotes" class="textarea" rows="3" placeholder="Rules, CBF/FPS info, clicks, etc."></textarea>
+      </div>
+      <div id="verifError" class="error-msg"></div>
+      <div class="modal-actions">
+        <button class="btn" data-close="verificationModal" type="button">Cancel</button>
+        <button id="saveVerifBtn" class="btn btn-primary" type="button">Publish</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Settings</h2>
+      <div class="form-group">
+        <label>Theme</label>
+        <div class="theme-grid">
+          <button type="button" class="theme-option" data-theme-choice="dark">
+            <div class="theme-swatches"><span class="swatch" style="background:#0e1015;"></span><span class="swatch" style="background:#161922;"></span><span class="swatch" style="background:#f0b443;"></span></div>
+            <strong>Dark Mode</strong>
+          </button>
+          <button type="button" class="theme-option" data-theme-choice="light">
+            <div class="theme-swatches"><span class="swatch" style="background:#f4f6fa;"></span><span class="swatch" style="background:#ffffff;"></span><span class="swatch" style="background:#d48b17;"></span></div>
+            <strong>Light Mode</strong>
+          </button>
+          <button type="button" class="theme-option" data-theme-choice="blue">
+            <div class="theme-swatches"><span class="swatch" style="background:#081326;"></span><span class="swatch" style="background:#0f203d;"></span><span class="swatch" style="background:#38bdf8;"></span></div>
+            <strong>Blue</strong>
+          </button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="form-group">
+        <label>Live Sync (Supabase)</label>
+        <label class="check-row">
+          <input id="supaEnabledInput" type="checkbox" />
+          <span>Enable Supabase cloud sync</span>
+        </label>
+        <div class="form-group">
+          <label for="supaUrlInput">Project URL</label>
+          <input id="supaUrlInput" class="input" type="url" placeholder="https://xxxx.supabase.co" />
+        </div>
+        <div class="form-group">
+          <label for="supaAnonKeyInput">Anon / Publishable Key</label>
+          <input id="supaAnonKeyInput" class="input" type="password" placeholder="eyJhbGciOi... or sb_publishable_..." />
+        </div>
+        <div id="supaStatus" class="status-line">Local storage mode</div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="supaSyncBtn" class="btn" type="button">Sync Now</button>
+        <button id="supaSaveBtn" class="btn btn-primary" type="button">Save & Connect</button>
+        <button class="btn" data-close="settingsModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="leaderboardModal" class="modal-backdrop">
+    <div class="modal modal-wide">
+      <h2>Leaderboard</h2>
+      <div id="leaderboardBody"></div>
+      <div id="bannedSection" class="banned-box" style="display:none;"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" data-close="leaderboardModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminAuthModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Admin Access</h2>
+      <div class="form-group">
+        <label for="adminCodeInput">Enter Admin Code</label>
+        <input id="adminCodeInput" class="input" type="password" placeholder="Passcode" />
+        <div id="adminAuthError" class="error-msg"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" data-close="adminAuthModal" type="button">Cancel</button>
+        <button id="adminAuthSubmit" class="btn btn-primary" type="button">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="accountModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="accountModalTitle">Log In</h2>
+      <div class="tabs">
+        <button id="tabLogin" class="tab-btn active" type="button">Log In</button>
+        <button id="tabSignup" class="tab-btn" type="button">Create Account</button>
+      </div>
+      <div class="form-group">
+        <label for="authUsername">Username</label>
+        <input id="authUsername" class="input" type="text" placeholder="Enter username" />
+      </div>
+      <div class="form-group">
+        <label for="authPassword">Password</label>
+        <input id="authPassword" class="input" type="password" placeholder="Enter password" />
+      </div>
+      <div id="authError" class="error-msg"></div>
+      <div class="modal-actions">
+        <button class="btn" data-close="accountModal" type="button">Cancel</button>
+        <button id="authSubmitBtn" class="btn btn-primary" type="button">Log In</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="confirmTitle">Confirm</h2>
+      <p id="confirmMessage" style="color:var(--muted); margin:0;"></p>
+      <div class="modal-actions">
+        <button class="btn" data-close="confirmModal" type="button">Cancel</button>
+        <button id="confirmOkBtn" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_CODE = "6419";
+    const MOD_CODE = "9871";
+
+    // Optional defaults for everyone on the deployed site (public anon/publishable key only)
+    const SUPABASE_URL = "";
+    const SUPABASE_ANON_KEY = "";
+
+    const STORAGE_KEYS = {
+      challenges: "oats_challenges_v1",
+      users: "oats_users_v1",
+      currentUser: "oats_current_user_v1",
+      guestCompleted: "oats_guest_completed_v1",
+      theme: "oats_theme_v1",
+      verifications: "oats_verifications_v1",
+      compSubmissions: "oats_comp_submissions_v1",
+      levelSubmissions: "oats_level_submissions_v1",
+      supabaseCfg: "oats_supabase_cfg_v1"
+    };
+
+    const AVAILABLE_TAGS = ["Wave", "Ship", "Timing", "Memory", "Spam", "Dual", "Swing", "Nong"];
+
+    let challenges = loadJSON(STORAGE_KEYS.challenges, []);
+    let verifications = loadJSON(STORAGE_KEYS.verifications, []);
+    let compSubmissions = loadJSON(STORAGE_KEYS.compSubmissions, []);
+    let levelSubmissions = loadJSON(STORAGE_KEYS.levelSubmissions, []);
+    let users = loadJSON(STORAGE_KEYS.users, {});
+    let currentUser = localStorage.getItem(STORAGE_KEYS.currentUser) || null;
+    if (currentUser && (!users[currentUser] || users[currentUser].banned)) {
+      currentUser = null;
+      localStorage.removeItem(STORAGE_KEYS.currentUser);
+    }
+
+    let currentTheme = localStorage.getItem(STORAGE_KEYS.theme) || "dark";
+    let activeTab = "list";
+    let compFilter = "all";
+    let lvlFilter = "all";
+    let isAdminUnlocked = false;
+    let isModUnlocked = false;
+    let selectedTags = new Set();
+    let expandedChallengeId = null;
+    let authMode = "login";
+    let pendingConfirmAction = null;
+    let pendingDenyCallback = null;
+
+    let supaClient = null;
+    let supaChannel = null;
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function normalizeProjectUrl(raw) {
+      const trimmed = String(raw || "").trim().replace(/\/+$/, "");
+      return trimmed.replace(/\/rest\/v1$/i, "");
+    }
+
+    function getSupaConfig() {
+      const saved = loadJSON(STORAGE_KEYS.supabaseCfg, null);
+      if (saved && saved.url && saved.anonKey) {
+        return { ...saved, url: normalizeProjectUrl(saved.url) };
+      }
+      return {
+        url: normalizeProjectUrl(SUPABASE_URL),
+        anonKey: SUPABASE_ANON_KEY,
+        enabled: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
+      };
+    }
+
+    function setSupaStatus(msg) {
+      const el = document.getElementById("supaStatus");
+      if (el) el.textContent = msg;
+    }
+
+    function initSupabase() {
+      const cfg = getSupaConfig();
+      if (supaChannel && supaClient) {
+        supaClient.removeChannel(supaChannel);
+        supaChannel = null;
+      }
+      const createClient = window.supabase?.createClient;
+      if (!cfg.enabled || !cfg.url || !cfg.anonKey || typeof createClient !== "function") {
+        supaClient = null;
+        setSupaStatus("Local storage mode (no anon key active)");
+        return false;
+      }
+      supaClient = createClient(cfg.url, cfg.anonKey.trim());
+      setSupaStatus("Connected to Supabase");
+      return true;
+    }
+
+    async function pullAllFromSupabase() {
+      if (!supaClient) return;
+      const [chRes, verRes, compRes, lvlRes, profRes] = await Promise.all([
+        supaClient.from("challenges").select("*").order("sort_order", { ascending: true }),
+        supaClient.from("verifications").select("*"),
+        supaClient.from("completion_submissions").select("*"),
+        supaClient.from("level_submissions").select("*"),
+        supaClient.from("profiles").select("*")
+      ]);
+
+      if (!chRes.error && chRes.data) {
+        challenges = chRes.data.map(r => ({
+          id: r.id,
+          name: r.name,
+          creator: r.creator,
+          verifier: r.verifier,
+          length: r.length,
+          points: Number(r.points) || 0,
+          tags: r.tags || [],
+          levelId: r.level_id || "",
+          verificationVideo: r.verification_video || r.verificationVideo || ""
+        }));
+        localStorage.setItem(STORAGE_KEYS.challenges, JSON.stringify(challenges));
+      }
+      if (!verRes.error && verRes.data) {
+        verifications = verRes.data.map(r => ({
+          id: r.id, name: r.name, levelId: r.level_id, difficulty: r.difficulty,
+          link: r.link, notes: r.notes, author: r.author, createdAt: r.created_at
+        }));
+        localStorage.setItem(STORAGE_KEYS.verifications, JSON.stringify(verifications));
+      }
+      if (!compRes.error && compRes.data) {
+        compSubmissions = compRes.data.map(r => ({
+          id: r.id, challengeId: r.challenge_id, challengeName: r.challenge_name,
+          points: Number(r.points) || 0, player: r.player, proofLink: r.proof_link,
+          notes: r.notes, status: r.status, denyReason: r.deny_reason, createdAt: r.created_at
+        }));
+        localStorage.setItem(STORAGE_KEYS.compSubmissions, JSON.stringify(compSubmissions));
+      }
+      if (!lvlRes.error && lvlRes.data) {
+        levelSubmissions = lvlRes.data.map(r => ({
+          id: r.id, name: r.name, levelId: r.level_id, points: Number(r.points) || 0,
+          creator: r.creator, verifier: r.verifier, length: r.length, tags: r.tags || [],
+          showcase: r.showcase, notes: r.notes, author: r.author, status: r.status,
+          denyReason: r.deny_reason, createdAt: r.created_at
+        }));
+        localStorage.setItem(STORAGE_KEYS.levelSubmissions, JSON.stringify(levelSubmissions));
+      }
+      if (!profRes.error && profRes.data) {
+        const nextUsers = { ...users };
+        profRes.data.forEach(p => {
+          nextUsers[p.username] = {
+            ...(nextUsers[p.username] || {}),
+            completed: p.completed || [],
+            isAdmin: Boolean(p.is_admin),
+            isMod: Boolean(p.is_mod),
+            banned: Boolean(p.banned)
+          };
+        });
+        users = nextUsers;
+        localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+      }
+      renderAll();
+    }
+
+    async function syncChallengesCloud() {
+      if (!supaClient) return;
+      const rows = challenges.map((c, i) => ({
+        id: c.id,
+        sort_order: i,
+        name: c.name,
+        creator: c.creator,
+        verifier: c.verifier,
+        length: c.length,
+        points: Number(c.points) || 0,
+        tags: c.tags || [],
+        level_id: c.levelId || "",
+        verification_video: c.verificationVideo || ""
+      }));
+      await supaClient.from("challenges").upsert(rows);
+    }
+
+    async function syncVerificationsCloud() {
+      if (!supaClient) return;
+      const rows = verifications.map(v => ({
+        id: v.id, name: v.name, level_id: v.levelId, difficulty: v.difficulty || "",
+        link: v.link, notes: v.notes || "", author: v.author, created_at: v.createdAt
+      }));
+      await supaClient.from("verifications").upsert(rows);
+    }
+
+    async function syncCompCloud() {
+      if (!supaClient) return;
+      const rows = compSubmissions.map(s => ({
+        id: s.id, challenge_id: s.challengeId, challenge_name: s.challengeName,
+        points: Number(s.points) || 0, player: s.player, proof_link: s.proofLink,
+        notes: s.notes || "", status: s.status, deny_reason: s.denyReason || "", created_at: s.createdAt
+      }));
+      await supaClient.from("completion_submissions").upsert(rows);
+    }
+
+    async function syncLvlCloud() {
+      if (!supaClient) return;
+      const rows = levelSubmissions.map(s => ({
+        id: s.id, name: s.name, level_id: s.levelId, points: Number(s.points) || 0,
+        creator: s.creator, verifier: s.verifier, length: s.length, tags: s.tags || [],
+        showcase: s.showcase, notes: s.notes || "", author: s.author, status: s.status,
+        deny_reason: s.denyReason || "", created_at: s.createdAt
+      }));
+      await supaClient.from("level_submissions").upsert(rows);
+    }
+
+    async function syncProfileCloud(username) {
+      if (!supaClient || !username || !users[username]) return;
+      const u = users[username];
+      await supaClient.from("profiles").upsert({
+        username,
+        completed: u.completed || [],
+        is_admin: Boolean(u.isAdmin),
+        is_mod: Boolean(u.isMod),
+        banned: Boolean(u.banned)
+      });
+    }
+
+    function subscribeRealtime() {
+      if (!supaClient) return;
+      supaChannel = supaClient
+        .channel("oats-live-sync")
+        .on("postgres_changes", { event: "*", schema: "public" }, () => {
+          pullAllFromSupabase();
+        })
+        .subscribe();
+    }
+
+    function saveChallenges() {
+      localStorage.setItem(STORAGE_KEYS.challenges, JSON.stringify(challenges));
+      syncChallengesCloud();
+    }
+    function saveVerifications() {
+      localStorage.setItem(STORAGE_KEYS.verifications, JSON.stringify(verifications));
+      syncVerificationsCloud();
+    }
+    function saveCompSubmissions() {
+      localStorage.setItem(STORAGE_KEYS.compSubmissions, JSON.stringify(compSubmissions));
+      syncCompCloud();
+    }
+    function saveLevelSubmissions() {
+      localStorage.setItem(STORAGE_KEYS.levelSubmissions, JSON.stringify(levelSubmissions));
+      syncLvlCloud();
+    }
+    function saveUsers() {
+      localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+      if (currentUser) syncProfileCloud(currentUser);
+    }
+
+    // JSON Export (anyone) & Admin-only JSON Import
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const payload = {
+        app: "Oats Challenge List",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        challenges
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "oats-challenge-list.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    const importJsonInput = document.getElementById("importJsonInput");
+    document.getElementById("importJsonBtn").addEventListener("click", () => {
+      if (!isAdmin()) {
+        alert("Only Admins can import a JSON challenge list.");
+        return;
+      }
+      importJsonInput.value = "";
+      importJsonInput.click();
+    });
+
+    importJsonInput.addEventListener("change", async (e) => {
+      if (!isAdmin()) return;
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.challenges) ? parsed.challenges : null);
+        if (!rawList) {
+          alert("Invalid JSON: expected an array of challenges or an object with a `challenges` array.");
+          return;
+        }
+
+        const sanitized = rawList.map((item, i) => {
+          const video = safeUrl(item.verificationVideo || item.verification_video || item.showcase || "");
+          if (!item || !item.name || !video) {
+            throw new Error(`Challenge #${i + 1} is missing a valid name or verificationVideo URL.`);
+          }
+          return {
+            id: String(item.id || `ch_${Date.now()}_${i}`),
+            name: String(item.name).trim(),
+            creator: String(item.creator || "Unknown").trim(),
+            verifier: String(item.verifier || "Unknown").trim(),
+            length: String(item.length || "Short").trim(),
+            points: Number(item.points) || 0,
+            tags: Array.isArray(item.tags) ? item.tags.map(t => String(t).trim()).filter(Boolean) : [],
+            levelId: String(item.levelId || item.level_id || "").trim(),
+            verificationVideo: video
+          };
+        });
+
+        showConfirm(
+          "Import Challenge List JSON",
+          `Replace the current ${challenges.length} challenge(s) with ${sanitized.length} imported challenge(s)?`,
+          () => {
+            challenges = sanitized;
+            expandedChallengeId = null;
+            saveChallenges();
+            renderAll();
+          }
+        );
+      } catch (err) {
+        alert(err.message || "Could not parse JSON file.");
+      }
+    });
+
+    function applyTheme(theme) {
+      currentTheme = ["dark", "light", "blue"].includes(theme) ? theme : "dark";
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      localStorage.setItem(STORAGE_KEYS.theme, currentTheme);
+      document.querySelectorAll("[data-theme-choice]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.themeChoice === currentTheme);
+      });
+    }
+
+    function hasAccountAdmin() { return Boolean(currentUser && users[currentUser] && users[currentUser].isAdmin); }
+    function hasAccountMod() { return Boolean(currentUser && users[currentUser] && users[currentUser].isMod); }
+    function isAdmin() { return isAdminUnlocked || hasAccountAdmin(); }
+    function isMod() { return isAdmin() || isModUnlocked || hasAccountMod(); }
+
+    function getCompletedSetForUser(username) {
+      if (username && users[username]) return new Set(users[username].completed || []);
+      return new Set(loadJSON(STORAGE_KEYS.guestCompleted, []));
+    }
+
+    function setCompletedSetForUser(username, set) {
+      const arr = Array.from(set);
+      if (username && users[username]) {
+        users[username].completed = arr;
+        saveUsers();
+      } else {
+        localStorage.setItem(STORAGE_KEYS.guestCompleted, JSON.stringify(arr));
+      }
+    }
+
+    function getVictorsForChallenge(ch) {
+      const victors = new Set();
+
+      compSubmissions.forEach(sub => {
+        if (sub.status === "accepted" && (sub.challengeId === ch.id || sub.challengeName === ch.name)) {
+          if (sub.player && !users[sub.player]?.banned) {
+            victors.add(sub.player);
+          }
+        }
+      });
+
+      Object.entries(users).forEach(([username, profile]) => {
+        if (!profile?.banned && Array.isArray(profile?.completed) && profile.completed.includes(ch.id)) {
+          victors.add(username);
+        }
+      });
+
+      return Array.from(victors);
+    }
+
+    function getTier(points) {
+      if (points >= 500) return "Grandmaster";
+      if (points >= 250) return "Diamond";
+      if (points >= 120) return "Gold";
+      if (points >= 50) return "Silver";
+      if (points > 0) return "Bronze";
+      return "Unranked";
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function safeUrl(raw) {
+      try {
+        const u = new URL(String(raw || "").trim());
+        if (u.protocol === "https:" || u.protocol === "http:") return u.toString();
+      } catch {}
+      return "";
+    }
+
+    function getEmbedUrl(rawUrl) {
+      const safe = safeUrl(rawUrl);
+      if (!safe) return "";
+      try {
+        const u = new URL(safe);
+        const host = u.hostname.replace(/^www\./, "");
+        if (host === "youtu.be") {
+          const id = u.pathname.split("/").filter(Boolean)[0];
+          if (id) return `https://www.youtube.com/embed/${encodeURIComponent(id)}`;
+        }
+        if (host === "youtube.com" || host === "m.youtube.com") {
+          if (u.searchParams.get("v")) return `https://www.youtube.com/embed/${encodeURIComponent(u.searchParams.get("v"))}`;
+          const parts = u.pathname.split("/").filter(Boolean);
+          if ((parts[0] === "shorts" || parts[0] === "embed") && parts[1]) return `https://www.youtube.com/embed/${encodeURIComponent(parts[1])}`;
+        }
+        if (host === "medal.tv") {
+          const clipMatch = u.pathname.match(/\/clip\/([^/?#]+)/i);
+          if (clipMatch && clipMatch[1]) return `https://medal.tv/clip/${encodeURIComponent(clipMatch[1])}`;
+          if (u.pathname.startsWith("/games/")) {
+            const parts = u.pathname.split("/").filter(Boolean);
+            const clipId = parts[parts.length - 1];
+            if (clipId) return `https://medal.tv/clip/${encodeURIComponent(clipId)}`;
+          }
+        }
+      } catch {}
+      return "";
+    }
+
+    function tagClass(tag) {
+      const t = tag.toLowerCase();
+      if (["wave", "ship", "timing", "memory", "spam", "dual", "swing", "nong"].includes(t)) return t;
+      return "";
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function showConfirm(title, message, onConfirm) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+      pendingConfirmAction = onConfirm;
+      openModal("confirmModal");
+    }
+
+    function openDenyModal(onDeny) {
+      document.getElementById("denyReasonInput").value = "";
+      pendingDenyCallback = onDeny;
+      openModal("denyModal");
+    }
+
+    document.getElementById("confirmDenyBtn").addEventListener("click", () => {
+      const reason = document.getElementById("denyReasonInput").value.trim();
+      if (pendingDenyCallback) pendingDenyCallback(reason);
+      pendingDenyCallback = null;
+      closeModal("denyModal");
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+
+    document.getElementById("confirmOkBtn").addEventListener("click", () => {
+      if (pendingConfirmAction) pendingConfirmAction();
+      pendingConfirmAction = null;
+      closeModal("confirmModal");
+    });
+
+    // Settings & Supabase Config
+    document.getElementById("settingsBtn").addEventListener("click", () => {
+      applyTheme(currentTheme);
+      const cfg = getSupaConfig();
+      document.getElementById("supaEnabledInput").checked = Boolean(cfg.enabled);
+      document.getElementById("supaUrlInput").value = cfg.url || "";
+      document.getElementById("supaAnonKeyInput").value = cfg.anonKey || "";
+      setSupaStatus(supaClient ? "Connected to Supabase" : "Local storage mode (no anon key active)");
+      openModal("settingsModal");
+    });
+
+    document.querySelectorAll("[data-theme-choice]").forEach(btn => {
+      btn.addEventListener("click", () => applyTheme(btn.dataset.themeChoice));
+    });
+
+    document.getElementById("supaSaveBtn").addEventListener("click", async () => {
+      const cfg = {
+        enabled: document.getElementById("supaEnabledInput").checked,
+        url: normalizeProjectUrl(document.getElementById("supaUrlInput").value),
+        anonKey: document.getElementById("supaAnonKeyInput").value.trim()
+      };
+      document.getElementById("supaUrlInput").value = cfg.url;
+      localStorage.setItem(STORAGE_KEYS.supabaseCfg, JSON.stringify(cfg));
+      if (initSupabase()) {
+        await pullAllFromSupabase();
+        subscribeRealtime();
+        setSupaStatus("Connected & synced with Supabase");
+      }
+    });
+
+    document.getElementById("supaSyncBtn").addEventListener("click", async () => {
+      if (!supaClient && !initSupabase()) return;
+      await pullAllFromSupabase();
+      setSupaStatus("Synced latest cloud data");
+    });
+
+    // Tabs
+    function setActiveTab(tab) {
+      activeTab = tab;
+      document.getElementById("tabList").classList.toggle("active", tab === "list");
+      document.getElementById("tabSubmissions").classList.toggle("active", tab === "submissions");
+      document.getElementById("tabLevelSubmissions").classList.toggle("active", tab === "level-submissions");
+      document.getElementById("tabVerifications").classList.toggle("active", tab === "verifications");
+
+      document.getElementById("viewList").style.display = tab === "list" ? "block" : "none";
+      document.getElementById("viewSubmissions").style.display = tab === "submissions" ? "block" : "none";
+      document.getElementById("viewLevelSubmissions").style.display = tab === "level-submissions" ? "block" : "none";
+      document.getElementById("viewVerifications").style.display = tab === "verifications" ? "block" : "none";
+
+      if (tab === "submissions") renderCompletionSubmissions();
+      if (tab === "level-submissions") renderLevelSubmissions();
+      if (tab === "verifications") renderVerifications();
+    }
+
+    document.getElementById("tabList").addEventListener("click", () => setActiveTab("list"));
+    document.getElementById("tabSubmissions").addEventListener("click", () => setActiveTab("submissions"));
+    document.getElementById("tabLevelSubmissions").addEventListener("click", () => setActiveTab("level-submissions"));
+    document.getElementById("tabVerifications").addEventListener("click", () => setActiveTab("verifications"));
+
+    // Completion Submissions
+    function openCompletionModal(preselectChallengeId = "") {
+      if (!currentUser) {
+        openAuthModal("login");
+        document.getElementById("authError").textContent = "Log in or create an account to submit a completion.";
+        return;
+      }
+      const sel = document.getElementById("compChallengeSelect");
+      if (challenges.length === 0) {
+        sel.innerHTML = `<option value="">No challenges on list yet</option>`;
+      } else {
+        sel.innerHTML = challenges.map((c, i) => `<option value="${escapeHTML(c.id)}">#${i + 1} — ${escapeHTML(c.name)}</option>`).join("");
+        if (preselectChallengeId) sel.value = preselectChallengeId;
+      }
+      document.getElementById("compProofLink").value = "";
+      document.getElementById("compNotes").value = "";
+      document.getElementById("compSubError").textContent = "";
+      openModal("completionSubModal");
+    }
+
+    document.getElementById("openCompSubModalBtn").addEventListener("click", () => openCompletionModal());
+
+    document.getElementById("saveCompSubBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      const challengeId = document.getElementById("compChallengeSelect").value;
+      const proofLink = safeUrl(document.getElementById("compProofLink").value);
+      const notes = document.getElementById("compNotes").value.trim();
+      const err = document.getElementById("compSubError");
+      const ch = challenges.find(c => c.id === challengeId);
+      if (!ch) { err.textContent = "Please select a challenge."; return; }
+      if (!proofLink) { err.textContent = "Please enter a valid http/https proof link."; return; }
+
+      compSubmissions.unshift({
+        id: "comp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        challengeId: ch.id, challengeName: ch.name, points: Number(ch.points) || 0,
+        player: currentUser, proofLink, notes, status: "pending", denyReason: "",
+        createdAt: new Date().toLocaleDateString()
+      });
+      saveCompSubmissions(); closeModal("completionSubModal"); renderAll();
+    });
+
+    document.querySelectorAll("[data-comp-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        compFilter = btn.dataset.compFilter;
+        document.querySelectorAll("[data-comp-filter]").forEach(b => b.classList.toggle("active", b === btn));
+        renderCompletionSubmissions();
+      });
+    });
+
+    function renderCompletionSubmissions() {
+      const grid = document.getElementById("completionSubmissionsGrid");
+      const staffActive = isMod();
+      const filtered = compFilter === "all" ? compSubmissions : compSubmissions.filter(s => s.status === compFilter);
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>No completion submissions</h3><p>Submit a proof link to request completion approval.</p></div>`;
+        return;
+      }
+      grid.innerHTML = "";
+      filtered.forEach(sub => {
+        const embedUrl = getEmbedUrl(sub.proofLink);
+        const card = document.createElement("div");
+        card.className = "verif-card";
+        const embedHTML = embedUrl
+          ? `<iframe src="${escapeHTML(embedUrl)}" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`
+          : `<div class="verif-fallback"><span>Preview unavailable</span><a class="btn btn-sm btn-primary" href="${escapeHTML(sub.proofLink)}" target="_blank" rel="noopener noreferrer">Open Proof</a></div>`;
+        const modBtns = staffActive && sub.status === "pending"
+          ? `<button class="btn btn-success btn-sm" data-accept-comp="${escapeHTML(sub.id)}" type="button">Accept</button>
+             <button class="btn btn-danger btn-sm" data-deny-comp="${escapeHTML(sub.id)}" type="button">Deny</button>` : "";
+        const delBtn = (staffActive || (currentUser && sub.player === currentUser))
+          ? `<button class="btn btn-sm" data-del-comp="${escapeHTML(sub.id)}" type="button">Delete</button>` : "";
+
+        card.innerHTML = `
+          <div class="verif-embed-wrap">${embedHTML}</div>
+          <div class="verif-body">
+            <div class="verif-top">
+              <h3 class="verif-title">${escapeHTML(sub.challengeName)}</h3>
+              <span class="status-pill ${escapeHTML(sub.status)}">${escapeHTML(sub.status)}</span>
+            </div>
+            <div class="verif-meta">Player: <strong>${escapeHTML(sub.player)}</strong> • ${Number(sub.points).toFixed(2)} pts • ${escapeHTML(sub.createdAt)}</div>
+            ${sub.notes ? `<p class="verif-notes">${escapeHTML(sub.notes)}</p>` : ""}
+            ${sub.status === "denied" && sub.denyReason ? `<div class="reason-note">Denied: ${escapeHTML(sub.denyReason)}</div>` : ""}
+            <div class="verif-footer">
+              <a class="btn btn-sm" href="${escapeHTML(sub.proofLink)}" target="_blank" rel="noopener noreferrer">Proof Link ↗</a>
+              <div class="mod-actions">${modBtns}${delBtn}</div>
+            </div>
+          </div>
+        `;
+        card.querySelector("[data-accept-comp]")?.addEventListener("click", () => {
+          sub.status = "accepted"; sub.denyReason = "";
+          if (users[sub.player]) {
+            const set = getCompletedSetForUser(sub.player);
+            set.add(sub.challengeId);
+            setCompletedSetForUser(sub.player, set);
+          }
+          saveCompSubmissions(); renderAll();
+        });
+        card.querySelector("[data-deny-comp]")?.addEventListener("click", () => {
+          openDenyModal((reason) => { sub.status = "denied"; sub.denyReason = reason; saveCompSubmissions(); renderAll(); });
+        });
+        card.querySelector("[data-del-comp]")?.addEventListener("click", () => {
+          showConfirm("Delete Submission", "Remove this completion submission?", () => {
+            compSubmissions = compSubmissions.filter(x => x.id !== sub.id);
+            saveCompSubmissions(); renderAll();
+          });
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // Level Submissions (verification video required)
+    document.getElementById("openLvlSubModalBtn").addEventListener("click", () => {
+      if (!currentUser) {
+        openAuthModal("login");
+        document.getElementById("authError").textContent = "Log in or create an account to submit a level.";
+        return;
+      }
+      ["lvlName", "lvlId", "lvlCreator", "lvlVerifier", "lvlLength", "lvlTags", "lvlShowcase", "lvlNotes"].forEach(id => { document.getElementById(id).value = ""; });
+      document.getElementById("lvlPoints").value = "100";
+      document.getElementById("lvlSubError").textContent = "";
+      openModal("levelSubModal");
+    });
+
+    document.getElementById("saveLvlSubBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      const name = document.getElementById("lvlName").value.trim();
+      const levelId = document.getElementById("lvlId").value.trim();
+      const points = parseFloat(document.getElementById("lvlPoints").value) || 0;
+      const creator = document.getElementById("lvlCreator").value.trim() || "Unknown";
+      const verifier = document.getElementById("lvlVerifier").value.trim() || "Unknown";
+      const length = document.getElementById("lvlLength").value.trim() || "Short";
+      const tags = document.getElementById("lvlTags").value.split(",").map(t => t.trim()).filter(Boolean);
+      const showcase = safeUrl(document.getElementById("lvlShowcase").value);
+      const notes = document.getElementById("lvlNotes").value.trim();
+      const err = document.getElementById("lvlSubError");
+      if (!name || !levelId) { err.textContent = "Level name and Level ID are required."; return; }
+      if (!showcase) { err.textContent = "A valid verification video URL (http/https) is required."; return; }
+
+      levelSubmissions.unshift({
+        id: "lvlsub_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name, levelId, points, creator, verifier, length, tags, showcase, notes,
+        author: currentUser, status: "pending", denyReason: "", createdAt: new Date().toLocaleDateString()
+      });
+      saveLevelSubmissions(); closeModal("levelSubModal"); renderAll();
+    });
+
+    document.querySelectorAll("[data-lvl-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        lvlFilter = btn.dataset.lvlFilter;
+        document.querySelectorAll("[data-lvl-filter]").forEach(b => b.classList.toggle("active", b === btn));
+        renderLevelSubmissions();
+      });
+    });
+
+    function renderLevelSubmissions() {
+      const grid = document.getElementById("levelSubmissionsGrid");
+      const staffActive = isMod();
+      const filtered = lvlFilter === "all" ? levelSubmissions : levelSubmissions.filter(s => s.status === lvlFilter);
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>No level submissions</h3><p>Submit a level with a verification video to request placement.</p></div>`;
+        return;
+      }
+      grid.innerHTML = "";
+      filtered.forEach(sub => {
+        const embedUrl = getEmbedUrl(sub.showcase);
+        const card = document.createElement("div");
+        card.className = "verif-card";
+        const embedHTML = embedUrl
+          ? `<iframe src="${escapeHTML(embedUrl)}" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`
+          : `<div class="verif-fallback"><span>Preview unavailable</span><a class="btn btn-sm btn-primary" href="${escapeHTML(sub.showcase)}" target="_blank" rel="noopener noreferrer">Open Video</a></div>`;
+        const modBtns = staffActive && sub.status === "pending"
+          ? `<button class="btn btn-success btn-sm" data-accept-lvl="${escapeHTML(sub.id)}" type="button">Accept & Place</button>
+             <button class="btn btn-danger btn-sm" data-deny-lvl="${escapeHTML(sub.id)}" type="button">Deny</button>` : "";
+        const delBtn = (staffActive || (currentUser && sub.author === currentUser))
+          ? `<button class="btn btn-sm" data-del-lvl="${escapeHTML(sub.id)}" type="button">Delete</button>` : "";
+        const tagsHTML = (sub.tags || []).map(t => `<span class="tag ${tagClass(t)}">${escapeHTML(t)}</span>`).join("");
+
+        card.innerHTML = `
+          <div class="verif-embed-wrap">${embedHTML}</div>
+          <div class="verif-body">
+            <div class="verif-top">
+              <h3 class="verif-title">${escapeHTML(sub.name)}</h3>
+              <span class="status-pill ${escapeHTML(sub.status)}">${escapeHTML(sub.status)}</span>
+            </div>
+            <div class="verif-meta">ID: <strong>${escapeHTML(sub.levelId)}</strong> • ${Number(sub.points).toFixed(2)} pts • by ${escapeHTML(sub.creator)} • Verifier: ${escapeHTML(sub.verifier)} • ${escapeHTML(sub.length)}</div>
+            <div class="verif-meta">Submitted by <strong>${escapeHTML(sub.author)}</strong> • ${escapeHTML(sub.createdAt)}</div>
+            <div class="level-tags">${tagsHTML}</div>
+            ${sub.notes ? `<p class="verif-notes">${escapeHTML(sub.notes)}</p>` : ""}
+            ${sub.status === "denied" && sub.denyReason ? `<div class="reason-note">Denied: ${escapeHTML(sub.denyReason)}</div>` : ""}
+            <div class="verif-footer">
+              <a class="btn btn-sm" href="${escapeHTML(sub.showcase)}" target="_blank" rel="noopener noreferrer">Verification Video ↗</a>
+              <div class="mod-actions">${modBtns}${delBtn}</div>
+            </div>
+          </div>
+        `;
+        card.querySelector("[data-accept-lvl]")?.addEventListener("click", () => {
+          sub.status = "accepted"; sub.denyReason = "";
+          challenges.push({
+            id: "ch_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            name: sub.name, creator: sub.creator, verifier: sub.verifier, length: sub.length,
+            points: Number(sub.points) || 0, tags: sub.tags || [], levelId: sub.levelId,
+            verificationVideo: sub.showcase
+          });
+          saveChallenges(); saveLevelSubmissions(); renderAll();
+        });
+        card.querySelector("[data-deny-lvl]")?.addEventListener("click", () => {
+          openDenyModal((reason) => { sub.status = "denied"; sub.denyReason = reason; saveLevelSubmissions(); renderAll(); });
+        });
+        card.querySelector("[data-del-lvl]")?.addEventListener("click", () => {
+          showConfirm("Delete Level Submission", "Remove this level submission?", () => {
+            levelSubmissions = levelSubmissions.filter(x => x.id !== sub.id);
+            saveLevelSubmissions(); renderAll();
+          });
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // Open Verifications
+    document.getElementById("openVerifModalBtn").addEventListener("click", () => {
+      if (!currentUser) {
+        openAuthModal("login");
+        document.getElementById("authError").textContent = "Log in or create an account to post an open verification.";
+        return;
+      }
+      ["verifName", "verifLevelId", "verifDifficulty", "verifLink", "verifNotes"].forEach(id => { document.getElementById(id).value = ""; });
+      document.getElementById("verifError").textContent = "";
+      openModal("verificationModal");
+    });
+
+    document.getElementById("saveVerifBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      const name = document.getElementById("verifName").value.trim();
+      const levelId = document.getElementById("verifLevelId").value.trim();
+      const difficulty = document.getElementById("verifDifficulty").value.trim();
+      const link = safeUrl(document.getElementById("verifLink").value);
+      const notes = document.getElementById("verifNotes").value.trim();
+      const err = document.getElementById("verifError");
+      if (!name || !levelId) { err.textContent = "Level name and Level ID are required."; return; }
+      if (!link) { err.textContent = "Please enter a valid http/https showcase link."; return; }
+
+      verifications.unshift({
+        id: "ver_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name, levelId, difficulty, link, notes, author: currentUser, createdAt: new Date().toLocaleDateString()
+      });
+      saveVerifications(); closeModal("verificationModal"); renderAll();
+    });
+
+    function renderVerifications() {
+      const grid = document.getElementById("verificationsGrid");
+      const staffActive = isMod();
+      if (verifications.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>No open verifications yet</h3><p>Signed-in accounts can click "+ Post Verification" to share a level ID and showcase link.</p></div>`;
+        return;
+      }
+      grid.innerHTML = "";
+      verifications.forEach(v => {
+        const embedUrl = getEmbedUrl(v.link);
+        const card = document.createElement("div");
+        card.className = "verif-card";
+        const embedHTML = embedUrl
+          ? `<iframe src="${escapeHTML(embedUrl)}" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`
+          : `<div class="verif-fallback"><span>Showcase preview not embedded</span><a class="btn btn-sm btn-primary" href="${escapeHTML(v.link)}" target="_blank" rel="noopener noreferrer">Open Showcase</a></div>`;
+        const canDelete = staffActive || (currentUser && v.author === currentUser);
+        const deleteBtn = canDelete ? `<button class="btn btn-danger btn-sm" data-del-verif="${escapeHTML(v.id)}" type="button">Delete</button>` : "";
+
+        card.innerHTML = `
+          <div class="verif-embed-wrap">${embedHTML}</div>
+          <div class="verif-body">
+            <div class="verif-top">
+              <h3 class="verif-title">${escapeHTML(v.name)}</h3>
+              <button class="id-badge" title="Copy Level ID" data-copy-id="${escapeHTML(v.levelId)}" type="button">ID: ${escapeHTML(v.levelId)}</button>
+            </div>
+            <div class="verif-meta">Posted by <strong>${escapeHTML(v.author)}</strong> • ${escapeHTML(v.createdAt)}${v.difficulty ? ` • ${escapeHTML(v.difficulty)}` : ""}</div>
+            ${v.notes ? `<p class="verif-notes">${escapeHTML(v.notes)}</p>` : ""}
+            <div class="verif-footer">
+              <a class="btn btn-sm" href="${escapeHTML(v.link)}" target="_blank" rel="noopener noreferrer">Watch Link ↗</a>
+              ${deleteBtn}
+            </div>
+          </div>
+        `;
+        card.querySelector("[data-copy-id]").addEventListener("click", (e) => {
+          navigator.clipboard?.writeText(v.levelId);
+          const btn = e.currentTarget; const prev = btn.textContent;
+          btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = prev; }, 1100);
+        });
+        card.querySelector("[data-del-verif]")?.addEventListener("click", () => {
+          showConfirm("Delete Verification Post", `Remove "${v.name}" from open verifications?`, () => {
+            verifications = verifications.filter(item => item.id !== v.id);
+            saveVerifications(); renderAll();
+          });
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // Leaderboard & Auth
+    document.getElementById("leaderboardBtn").addEventListener("click", () => { renderLeaderboard(); openModal("leaderboardModal"); });
+
+    function renderLeaderboard() {
+      const body = document.getElementById("leaderboardBody");
+      const bannedSection = document.getElementById("bannedSection");
+      const usernames = Object.keys(users);
+      const activeUsers = usernames.filter(u => !users[u].banned);
+      const bannedUsers = usernames.filter(u => users[u].banned);
+      const staffActive = isMod();
+
+      if (activeUsers.length === 0) {
+        body.innerHTML = `<p style="color:var(--muted); margin:0;">No active accounts yet. Create an account to appear on the leaderboard.</p>`;
+      } else {
+        const challengeMap = new Map(challenges.map(c => [c.id, Number(c.points) || 0]));
+        const rows = activeUsers.map(name => {
+          const done = users[name].completed || [];
+          let pts = 0, count = 0;
+          done.forEach(id => { if (challengeMap.has(id)) { pts += challengeMap.get(id); count++; } });
+          return { name, pts, count, tier: getTier(pts), isAdmin: Boolean(users[name].isAdmin), isMod: Boolean(users[name].isMod) };
+        });
+        rows.sort((a, b) => b.pts - a.pts || b.count - a.count || a.name.localeCompare(b.name));
+        const rowsHTML = rows.map((r, i) => {
+          const rank = i + 1;
+          const rClass = rank <= 3 ? `r${rank}` : "";
+          const meClass = r.name === currentUser ? "lb-row-me" : "";
+          const roleBadge = r.isAdmin ? ' <span class="admin-pill">Admin</span>' : (r.isMod ? ' <span class="mod-pill">Mod</span>' : '');
+          const meTag = r.name === currentUser ? ' <span style="color:var(--blue); font-size:0.78rem;">(you)</span>' : "";
+          const modBtns = (staffActive && r.name !== currentUser)
+            ? `<div class="mod-actions"><button class="btn btn-danger btn-sm" data-ban="${escapeHTML(r.name)}" type="button">Ban</button><button class="btn btn-danger btn-sm" data-delete-account="${escapeHTML(r.name)}" type="button">Delete</button></div>` : "";
+          return `<tr class="${meClass}"><td class="lb-rank ${rClass}">#${rank}</td><td><strong>${escapeHTML(r.name)}</strong>${roleBadge}${meTag}</td><td style="color:var(--accent); font-weight:700;">${r.pts.toFixed(2)}</td><td>${r.count} / ${challenges.length}</td><td style="color:var(--muted);">${r.tier}</td><td>${modBtns}</td></tr>`;
+        }).join("");
+        body.innerHTML = `<table class="lb-table"><thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>Completed</th><th>Tier</th><th></th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
+        body.querySelectorAll("[data-ban]").forEach(btn => btn.addEventListener("click", () => {
+          const target = btn.dataset.ban;
+          showConfirm("Ban Account", `Ban "${target}"?`, () => { users[target].banned = true; saveUsers(); renderLeaderboard(); renderAll(); });
+        }));
+        body.querySelectorAll("[data-delete-account]").forEach(btn => btn.addEventListener("click", () => {
+          const target = btn.dataset.deleteAccount;
+          showConfirm("Delete Account", `Permanently delete "${target}"?`, () => { delete users[target]; saveUsers(); renderLeaderboard(); renderAll(); });
+        }));
+      }
+
+      if (staffActive && bannedUsers.length > 0) {
+        bannedSection.style.display = "block";
+        bannedSection.innerHTML = `<div style="font-size:0.82rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; font-weight:700;">Banned Accounts</div>` +
+          bannedUsers.map(u => `<div class="banned-item"><span><strong>${escapeHTML(u)}</strong></span><div class="mod-actions"><button class="btn btn-success btn-sm" data-unban="${escapeHTML(u)}" type="button">Unban</button><button class="btn btn-danger btn-sm" data-delete-account="${escapeHTML(u)}" type="button">Delete</button></div></div>`).join("");
+        bannedSection.querySelectorAll("[data-unban]").forEach(btn => btn.addEventListener("click", () => { users[btn.dataset.unban].banned = false; saveUsers(); renderLeaderboard(); renderAll(); }));
+        bannedSection.querySelectorAll("[data-delete-account]").forEach(btn => btn.addEventListener("click", () => {
+          const target = btn.dataset.deleteAccount;
+          showConfirm("Delete Account", `Permanently delete banned account "${target}"?`, () => { delete users[target]; saveUsers(); renderLeaderboard(); renderAll(); });
+        }));
+      } else {
+        bannedSection.style.display = "none";
+        bannedSection.innerHTML = "";
+      }
+    }
+
+    function renderAccountArea() {
+      const area = document.getElementById("accountArea");
+      const statAccount = document.getElementById("statAccount");
+      if (currentUser) {
+        const u = users[currentUser] || {};
+        const pills = [u.isAdmin ? `<span class="admin-pill">Admin</span>` : "", u.isMod ? `<span class="mod-pill">Mod</span>` : ""].join("");
+        area.innerHTML = `<div class="user-badge"><svg class="icon" style="color:var(--blue);" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><strong>${escapeHTML(currentUser)}</strong>${pills}<button id="logoutBtn" class="btn btn-sm" type="button">Log Out</button><button id="deleteMyAccountBtn" class="btn btn-danger btn-sm" type="button">Delete Account</button></div>`;
+        statAccount.textContent = currentUser;
+        document.getElementById("logoutBtn").addEventListener("click", () => { currentUser = null; isAdminUnlocked = false; isModUnlocked = false; localStorage.removeItem(STORAGE_KEYS.currentUser); renderAll(); });
+        document.getElementById("deleteMyAccountBtn").addEventListener("click", () => {
+          const target = currentUser;
+          showConfirm("Delete Your Account", `Permanently delete "${target}"?`, () => { delete users[target]; saveUsers(); currentUser = null; isAdminUnlocked = false; isModUnlocked = false; localStorage.removeItem(STORAGE_KEYS.currentUser); renderAll(); });
+        });
+      } else {
+        area.innerHTML = `<button id="openLoginBtn" class="btn btn-primary" type="button">Log In</button><button id="openSignupBtn" class="btn" type="button">Sign Up</button>`;
+        statAccount.textContent = "Guest";
+        document.getElementById("openLoginBtn").addEventListener("click", () => openAuthModal("login"));
+        document.getElementById("openSignupBtn").addEventListener("click", () => openAuthModal("signup"));
+      }
+    }
+
+    function openAuthModal(mode) {
+      authMode = mode;
+      document.getElementById("authUsername").value = "";
+      document.getElementById("authPassword").value = "";
+      document.getElementById("authError").textContent = "";
+      const isLogin = mode === "login";
+      document.getElementById("accountModalTitle").textContent = isLogin ? "Log In" : "Create Account";
+      document.getElementById("authSubmitBtn").textContent = isLogin ? "Log In" : "Create Account";
+      document.getElementById("tabLogin").classList.toggle("active", isLogin);
+      document.getElementById("tabSignup").classList.toggle("active", !isLogin);
+      openModal("accountModal");
+    }
+
+    document.getElementById("tabLogin").addEventListener("click", () => openAuthModal("login"));
+    document.getElementById("tabSignup").addEventListener("click", () => openAuthModal("signup"));
+
+    document.getElementById("authSubmitBtn").addEventListener("click", () => {
+      const username = document.getElementById("authUsername").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const err = document.getElementById("authError");
+      if (!username || !password) { err.textContent = "Please enter both a username and password."; return; }
+      if (authMode === "signup") {
+        if (users[username]) { err.textContent = "That username is already taken."; return; }
+        users[username] = { password, completed: [], isAdmin: false, isMod: false, banned: false };
+        currentUser = username; localStorage.setItem(STORAGE_KEYS.currentUser, currentUser);
+        saveUsers(); closeModal("accountModal"); renderAll();
+      } else {
+        if (!users[username] || users[username].password !== password) { err.textContent = "Invalid username or password."; return; }
+        if (users[username].banned) { err.textContent = "This account has been banned."; return; }
+        currentUser = username; localStorage.setItem(STORAGE_KEYS.currentUser, currentUser);
+        saveUsers(); closeModal("accountModal"); renderAll();
+      }
+    });
+
+    // Mod & Admin controls
+    document.getElementById("modBtn").addEventListener("click", () => {
+      if (hasAccountMod() || hasAccountAdmin()) { isModUnlocked = !isModUnlocked; renderAll(); return; }
+      if (isModUnlocked) { isModUnlocked = false; renderAll(); }
+      else { document.getElementById("modCodeInput").value = ""; document.getElementById("modAuthError").textContent = ""; openModal("modAuthModal"); }
+    });
+
+    document.getElementById("modAuthSubmit").addEventListener("click", () => {
+      const code = document.getElementById("modCodeInput").value.trim();
+      if (code === MOD_CODE) {
+        isModUnlocked = true;
+        if (currentUser && users[currentUser]) { users[currentUser].isMod = true; saveUsers(); }
+        closeModal("modAuthModal"); renderAll();
+      } else { document.getElementById("modAuthError").textContent = "Incorrect mod code."; }
+    });
+
+    document.getElementById("adminBtn").addEventListener("click", () => {
+      if (hasAccountAdmin()) { isAdminUnlocked = !isAdminUnlocked; renderAll(); return; }
+      if (isAdminUnlocked) { isAdminUnlocked = false; renderAll(); }
+      else { document.getElementById("adminCodeInput").value = ""; document.getElementById("adminAuthError").textContent = ""; openModal("adminAuthModal"); }
+    });
+
+    document.getElementById("adminAuthSubmit").addEventListener("click", () => {
+      const code = document.getElementById("adminCodeInput").value.trim();
+      if (code === ADMIN_CODE) {
+        isAdminUnlocked = true;
+        if (currentUser && users[currentUser]) { users[currentUser].isAdmin = true; saveUsers(); }
+        closeModal("adminAuthModal"); renderAll();
+      } else { document.getElementById("adminAuthError").textContent = "Incorrect admin code."; }
+    });
+
+    document.getElementById("exitAdminBtn").addEventListener("click", () => { isAdminUnlocked = false; isModUnlocked = false; renderAll(); });
+
+    document.getElementById("addChallengeBtn").addEventListener("click", () => {
+      document.getElementById("challengeModalTitle").textContent = "Add Challenge";
+      ["editId", "chName", "chVerificationVideo", "chCreator", "chVerifier", "chLength", "chTags", "chLevelId"].forEach(id => { document.getElementById(id).value = ""; });
+      document.getElementById("chPoints").value = "100";
+      document.getElementById("challengeError").textContent = "";
+      openModal("challengeModal");
+    });
+
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      showConfirm("Clear All Challenges", "Remove every challenge from the list?", () => { challenges = []; expandedChallengeId = null; saveChallenges(); renderAll(); });
+    });
+
+    document.getElementById("saveChallengeBtn").addEventListener("click", () => {
+      const id = document.getElementById("editId").value;
+      const name = document.getElementById("chName").value.trim();
+      const verificationVideo = safeUrl(document.getElementById("chVerificationVideo").value);
+      const creator = document.getElementById("chCreator").value.trim() || "Unknown";
+      const verifier = document.getElementById("chVerifier").value.trim() || "Unknown";
+      const length = document.getElementById("chLength").value.trim() || "Short";
+      const points = parseFloat(document.getElementById("chPoints").value) || 0;
+      const tags = document.getElementById("chTags").value.split(",").map(t => t.trim()).filter(Boolean);
+      const levelId = document.getElementById("chLevelId").value.trim();
+      const err = document.getElementById("challengeError");
+
+      if (!name) { err.textContent = "Challenge name is required."; return; }
+      if (!verificationVideo) { err.textContent = "A valid verification video URL (http/https) is required."; return; }
+
+      if (id) {
+        const idx = challenges.findIndex(c => c.id === id);
+        if (idx !== -1) challenges[idx] = { ...challenges[idx], name, verificationVideo, creator, verifier, length, points, tags, levelId };
+      } else {
+        challenges.push({
+          id: "ch_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          name, verificationVideo, creator, verifier, length, points, tags, levelId
+        });
+      }
+      saveChallenges(); closeModal("challengeModal"); renderAll();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", renderList);
+    document.getElementById("statusFilter").addEventListener("change", renderList);
+    document.getElementById("sortSelect").addEventListener("change", renderList);
+
+    function renderTagsBar() {
+      const bar = document.getElementById("tagsBar");
+      bar.innerHTML = `<span style="font-size:0.8rem; color:var(--muted); margin-right:4px;">Tags:</span>`;
+      const allTags = new Set(AVAILABLE_TAGS);
+      challenges.forEach(c => (c.tags || []).forEach(t => allTags.add(t)));
+      allTags.forEach(tag => {
+        const btn = document.createElement("button");
+        btn.className = "tag-chip" + (selectedTags.has(tag) ? " active" : "");
+        btn.textContent = tag;
+        btn.type = "button";
+        btn.addEventListener("click", () => { if (selectedTags.has(tag)) selectedTags.delete(tag); else selectedTags.add(tag); renderTagsBar(); renderList(); });
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderStats() {
+      const completed = getCompletedSetForUser(currentUser);
+      let totalPoints = 0, completedCount = 0;
+      challenges.forEach(c => { if (completed.has(c.id)) { totalPoints += Number(c.points) || 0; completedCount++; } });
+      document.getElementById("statPoints").textContent = totalPoints.toFixed(2);
+      document.getElementById("statCompleted").textContent = completedCount;
+      document.getElementById("statTotal").textContent = challenges.length;
+      document.getElementById("progressBar").style.width = (challenges.length ? Math.round((completedCount / challenges.length) * 100) : 0) + "%";
+      document.getElementById("statTier").textContent = getTier(totalPoints);
+    }
+
+    function renderList() {
+      const listEl = document.getElementById("challengeList");
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const status = document.getElementById("statusFilter").value;
+      const sort = document.getElementById("sortSelect").value;
+      const completed = getCompletedSetForUser(currentUser);
+      const adminActive = isAdmin();
+
+      if (challenges.length === 0) {
+        listEl.innerHTML = `<div class="empty-state"><h3>No challenges yet</h3><p>${adminActive ? 'Click "+ Add Challenge" above, import a JSON list, or accept a Level Submission.' : 'Unlock Admin Mode or submit a level in Level Submissions.'}</p></div>`;
+        return;
+      }
+
+      let items = challenges.map((ch, idx) => ({ ...ch, rank: idx + 1 }));
+      if (query) items = items.filter(ch => ch.name.toLowerCase().includes(query) || ch.creator.toLowerCase().includes(query) || ch.verifier.toLowerCase().includes(query));
+      if (status === "completed") items = items.filter(ch => completed.has(ch.id));
+      if (status === "uncompleted") items = items.filter(ch => !completed.has(ch.id));
+      if (selectedTags.size > 0) {
+        items = items.filter(ch => {
+          const tags = new Set((ch.tags || []).map(t => t.toLowerCase()));
+          return Array.from(selectedTags).every(t => tags.has(t.toLowerCase()));
+        });
+      }
+      if (sort === "points-desc") items.sort((a, b) => b.points - a.points);
+      if (sort === "points-asc") items.sort((a, b) => a.points - b.points);
+      if (sort === "name") items.sort((a, b) => a.name.localeCompare(b.name));
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="empty-state"><h3>No matching challenges</h3><p>Try adjusting your search or filters.</p></div>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      items.forEach(ch => {
+        const isDone = completed.has(ch.id);
+        const isExpanded = expandedChallengeId === ch.id;
+        const group = document.createElement("div");
+        group.className = "level-group";
+
+        const card = document.createElement("div");
+        card.className = "level-card" + (isDone ? " completed" : "") + (isExpanded ? " expanded" : "");
+        const rankColor = ch.rank <= 3 ? `r${ch.rank}` : "";
+        const tagsHTML = (ch.tags || []).map(t => `<span class="tag ${tagClass(t)}">${escapeHTML(t)}</span>`).join("");
+        const videoSafe = safeUrl(ch.verificationVideo);
+        const embedUrl = getEmbedUrl(videoSafe);
+        const victors = getVictorsForChallenge(ch);
+        const videoBtn = videoSafe ? `<a class="btn btn-sm" href="${escapeHTML(videoSafe)}" target="_blank" rel="noopener noreferrer">Verification Video ↗</a>` : "";
+        const adminBtns = adminActive ? `
+          <button class="btn btn-sm" data-move="up" type="button">↑</button>
+          <button class="btn btn-sm" data-move="down" type="button">↓</button>
+          <button class="btn btn-sm" data-edit="${escapeHTML(ch.id)}" type="button">Edit</button>
+          <button class="btn btn-danger btn-sm" data-delete="${escapeHTML(ch.id)}" type="button">Delete</button>
+        ` : "";
+
+        card.innerHTML = `
+          <div class="rank ${rankColor}">#${ch.rank}</div>
+          <div class="level-main">
+            <div class="level-title-row"><span class="level-name" data-detail="${escapeHTML(ch.id)}">${escapeHTML(ch.name)}</span></div>
+            <div class="level-meta">by ${escapeHTML(ch.creator)} • Verified by ${escapeHTML(ch.verifier)} • ${escapeHTML(ch.length)}</div>
+            <div class="level-tags">${tagsHTML}</div>
+          </div>
+          <div class="level-right">
+            <div class="points">${Number(ch.points).toFixed(2)} pts</div>
+            <div class="card-actions">
+              ${videoBtn}
+              <button class="btn btn-sm ${isDone ? "btn-success" : ""}" data-submit-comp="${escapeHTML(ch.id)}" type="button">${isDone ? "Completed" : "Submit Completion"}</button>
+              ${adminBtns}
+            </div>
+          </div>
+        `;
+
+        const drawerEmbedHTML = embedUrl
+          ? `<div class="verif-embed-wrap" style="border-radius:8px; overflow:hidden;"><iframe src="${escapeHTML(embedUrl)}" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>`
+          : `<div class="verif-fallback" style="aspect-ratio:16/9; border-radius:8px;"><span>No embeddable video</span>${videoSafe ? `<a class="btn btn-sm btn-primary" href="${escapeHTML(videoSafe)}" target="_blank" rel="noopener noreferrer">Open Video ↗</a>` : ""}</div>`;
+
+        const victorsHTML = victors.length
+          ? victors.map(v => `<span class="victor-chip">${escapeHTML(v)}</span>`).join("")
+          : `<span style="color:var(--muted); font-size:0.86rem;">No victors recorded yet.</span>`;
+
+        const drawer = document.createElement("div");
+        drawer.className = "level-drawer" + (isExpanded ? " open" : "");
+        drawer.innerHTML = `
+          <div>${drawerEmbedHTML}</div>
+          <div>
+            <div class="drawer-meta-row">
+              <button class="id-badge" type="button" data-copy-level-id="${escapeHTML(ch.levelId || "")}">
+                ID: ${escapeHTML(ch.levelId || "Not set")}
+              </button>
+              ${videoSafe ? `<a class="btn btn-sm" href="${escapeHTML(videoSafe)}" target="_blank" rel="noopener noreferrer">Verification Video ↗</a>` : ""}
+              <button class="btn btn-sm" type="button" data-open-detail="${escapeHTML(ch.id)}">Full Details</button>
+            </div>
+            <div style="font-size:0.82rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; font-weight:700;">
+              Victors (${victors.length})
+            </div>
+            <div class="victor-list">${victorsHTML}</div>
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button, a")) return;
+          expandedChallengeId = expandedChallengeId === ch.id ? null : ch.id;
+          renderList();
+        });
+
+        drawer.querySelector("[data-copy-level-id]")?.addEventListener("click", (e) => {
+          const idVal = e.currentTarget.dataset.copyLevelId;
+          if (!idVal) return;
+          navigator.clipboard?.writeText(idVal);
+          const btn = e.currentTarget;
+          const prev = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = prev; }, 1100);
+        });
+
+        drawer.querySelector("[data-open-detail]")?.addEventListener("click", () => {
+          const detailEmbedHTML = embedUrl
+            ? `<div class="verif-embed-wrap" style="margin-bottom:12px; border-radius:8px; overflow:hidden;"><iframe src="${escapeHTML(embedUrl)}" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>`
+            : "";
+          document.getElementById("detailTitle").textContent = `#${ch.rank} — ${ch.name}`;
+          document.getElementById("detailBody").innerHTML = `
+            ${detailEmbedHTML}
+            <p><strong>Creator:</strong> ${escapeHTML(ch.creator)}</p>
+            <p><strong>Verifier:</strong> ${escapeHTML(ch.verifier)}</p>
+            <p><strong>Length:</strong> ${escapeHTML(ch.length)}</p>
+            <p><strong>Points:</strong> ${Number(ch.points).toFixed(2)}</p>
+            <p><strong>Level ID:</strong> ${ch.levelId ? escapeHTML(ch.levelId) : "Not set"}</p>
+            <p><strong>Verification Video:</strong> ${videoSafe ? `<a href="${escapeHTML(videoSafe)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Watch Video ↗</a>` : "Missing"}</p>
+            <p><strong>Victors:</strong> ${victors.length ? victors.map(escapeHTML).join(", ") : "None"}</p>
+            <p><strong>Tags:</strong> ${(ch.tags && ch.tags.length) ? ch.tags.map(escapeHTML).join(", ") : "None"}</p>
+          `;
+          openModal("detailModal");
+        });
+
+        card.querySelector("[data-submit-comp]").addEventListener("click", () => openCompletionModal(ch.id));
+
+        if (adminActive) {
+          const realIdx = challenges.findIndex(item => item.id === ch.id);
+          card.querySelector('[data-move="up"]').addEventListener("click", () => {
+            if (realIdx > 0) { [challenges[realIdx - 1], challenges[realIdx]] = [challenges[realIdx], challenges[realIdx - 1]]; saveChallenges(); renderAll(); }
+          });
+          card.querySelector('[data-move="down"]').addEventListener("click", () => {
+            if (realIdx < challenges.length - 1) { [challenges[realIdx + 1], challenges[realIdx]] = [challenges[realIdx], challenges[realIdx + 1]]; saveChallenges(); renderAll(); }
+          });
+          card.querySelector("[data-edit]").addEventListener("click", () => {
+            document.getElementById("challengeModalTitle").textContent = "Edit Challenge";
+            document.getElementById("editId").value = ch.id;
+            document.getElementById("chName").value = ch.name;
+            document.getElementById("chVerificationVideo").value = ch.verificationVideo || "";
+            document.getElementById("chCreator").value = ch.creator;
+            document.getElementById("chVerifier").value = ch.verifier;
+            document.getElementById("chLength").value = ch.length;
+            document.getElementById("chPoints").value = ch.points;
+            document.getElementById("chTags").value = (ch.tags || []).join(", ");
+            document.getElementById("chLevelId").value = ch.levelId || "";
+            document.getElementById("challengeError").textContent = "";
+            openModal("challengeModal");
+          });
+          card.querySelector("[data-delete]").addEventListener("click", () => {
+            showConfirm("Delete Challenge", `Delete "${ch.name}" from the list?`, () => {
+              challenges = challenges.filter(item => item.id !== ch.id);
+              if (expandedChallengeId === ch.id) expandedChallengeId = null;
+              saveChallenges();
+              renderAll();
+            });
+          });
+        }
+
+        group.appendChild(card);
+        group.appendChild(drawer);
+        listEl.appendChild(group);
+      });
+    }
+
+    function renderAll() {
+      const adminActive = isAdmin();
+      const staffActive = isMod();
+      document.getElementById("adminBanner").classList.toggle("active", staffActive);
+      document.getElementById("staffBannerText").textContent = adminActive ? "Admin Mode Active" : "Mod Mode Active";
+      document.getElementById("adminBannerActions").style.display = adminActive ? "flex" : "none";
+      document.getElementById("importJsonBtn").style.display = adminActive ? "inline-flex" : "none";
+      document.getElementById("adminBtnText").textContent = adminActive ? "Admin (Unlocked)" : "Admin";
+      document.getElementById("modBtnText").textContent = staffActive ? "Mod (Unlocked)" : "Mod";
+      document.getElementById("compPendingCount").textContent = compSubmissions.filter(s => s.status === "pending").length;
+      document.getElementById("lvlPendingCount").textContent = levelSubmissions.filter(s => s.status === "pending").length;
+      document.getElementById("verifCount").textContent = verifications.length;
+      renderAccountArea(); renderStats(); renderTagsBar(); renderList();
+      if (activeTab === "submissions") renderCompletionSubmissions();
+      if (activeTab === "level-submissions") renderLevelSubmissions();
+      if (activeTab === "verifications") renderVerifications();
+    }
+
+    applyTheme(currentTheme);
+    renderAll();
+    if (initSupabase()) {
+      pullAllFromSupabase();
+      subscribeRealtime();
+    }
+  </script>
+</body>
+</html>
