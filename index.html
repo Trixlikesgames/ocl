@@ -907,7 +907,7 @@
 
       if (!chRes.error && chRes.data) {
         challenges = chRes.data.map(r => ({
-          id: r.id,
+          id: String(r.id),
           name: r.name,
           creator: r.creator,
           verifier: r.verifier,
@@ -928,7 +928,7 @@
       }
       if (!compRes.error && compRes.data) {
         compSubmissions = compRes.data.map(r => ({
-          id: r.id, challengeId: r.challenge_id, challengeName: r.challenge_name,
+          id: r.id, challengeId: String(r.challenge_id || ""), challengeName: r.challenge_name,
           points: Number(r.points) || 0, player: r.player, proofLink: r.proof_link,
           notes: r.notes, status: r.status, denyReason: r.deny_reason, createdAt: r.created_at
         }));
@@ -946,9 +946,11 @@
       if (!profRes.error && profRes.data) {
         const nextUsers = { ...users };
         profRes.data.forEach(p => {
+          const cloudCompleted = Array.isArray(p.completed) ? p.completed.map(String) : [];
+          const localCompleted = Array.isArray(nextUsers[p.username]?.completed) ? nextUsers[p.username].completed.map(String) : [];
           nextUsers[p.username] = {
             ...(nextUsers[p.username] || {}),
-            completed: p.completed || [],
+            completed: cloudCompleted.length ? cloudCompleted : localCompleted,
             isAdmin: Boolean(p.is_admin),
             isMod: Boolean(p.is_mod),
             banned: Boolean(p.banned)
@@ -1150,12 +1152,12 @@
     function isMod() { return isAdmin() || isModUnlocked || hasAccountMod(); }
 
     function getCompletedSetForUser(username) {
-      if (username && users[username]) return new Set(users[username].completed || []);
-      return new Set(loadJSON(STORAGE_KEYS.guestCompleted, []));
+      if (username && users[username]) return new Set((users[username].completed || []).map(String));
+      return new Set(loadJSON(STORAGE_KEYS.guestCompleted, []).map(String));
     }
 
     function setCompletedSetForUser(username, set) {
-      const arr = Array.from(set);
+      const arr = Array.from(set).map(String);
       if (username && users[username]) {
         users[username].completed = arr;
         saveUsers(username);
@@ -1168,7 +1170,7 @@
       const victors = new Set();
 
       compSubmissions.forEach(sub => {
-        if (sub.status === "accepted" && (sub.challengeId === ch.id || sub.challengeName === ch.name)) {
+        if (sub.status === "accepted" && (String(sub.challengeId) === String(ch.id) || sub.challengeName === ch.name)) {
           if (sub.player && !users[sub.player]?.banned) {
             victors.add(sub.player);
           }
@@ -1176,7 +1178,7 @@
       });
 
       Object.entries(users).forEach(([username, profile]) => {
-        if (!profile?.banned && Array.isArray(profile?.completed) && profile.completed.includes(ch.id)) {
+        if (!profile?.banned && Array.isArray(profile?.completed) && profile.completed.map(String).includes(String(ch.id))) {
           victors.add(username);
         }
       });
@@ -1405,7 +1407,7 @@
               users[sub.player] = { completed: [], isAdmin: false, isMod: false, banned: false };
             }
             const set = getCompletedSetForUser(sub.player);
-            if (sub.challengeId) set.add(sub.challengeId);
+            if (sub.challengeId) set.add(String(sub.challengeId));
             setCompletedSetForUser(sub.player, set);
           }
 
@@ -1631,13 +1633,44 @@
       if (activeUsers.length === 0) {
         body.innerHTML = `<p style="color:var(--muted); margin:0;">No active accounts yet. Create an account to appear on the leaderboard.</p>`;
       } else {
-        const challengeMap = new Map(challenges.map(c => [c.id, Number(c.points) || 0]));
+        const byId = new Map(challenges.map(c => [String(c.id), Number(c.points) || 0]));
+        const byName = new Map(challenges.map(c => [String(c.name).trim().toLowerCase(), Number(c.points) || 0]));
+
+        const acceptedByPlayer = new Map();
+        compSubmissions.forEach(sub => {
+          if (sub.status !== "accepted" || !sub.player) return;
+          if (!acceptedByPlayer.has(sub.player)) acceptedByPlayer.set(sub.player, new Set());
+          if (sub.challengeId) acceptedByPlayer.get(sub.player).add(String(sub.challengeId));
+          if (sub.challengeName) acceptedByPlayer.get(sub.player).add("name:" + String(sub.challengeName).trim().toLowerCase());
+        });
+
         const rows = activeUsers.map(name => {
-          const done = Array.from(new Set(users[name].completed || []));
-          let pts = 0, count = 0;
-          done.forEach(id => { if (challengeMap.has(id)) { pts += challengeMap.get(id); count++; } });
+          const doneIds = new Set((users[name].completed || []).map(String));
+          const subDone = acceptedByPlayer.get(name);
+          if (subDone) {
+            subDone.forEach(entry => {
+              if (entry.startsWith("name:")) {
+                const key = entry.slice(5);
+                const match = challenges.find(c => String(c.name).trim().toLowerCase() === key);
+                if (match) doneIds.add(String(match.id));
+              } else {
+                doneIds.add(entry);
+              }
+            });
+          }
+
+          let pts = 0;
+          let count = 0;
+          doneIds.forEach(id => {
+            if (byId.has(id)) {
+              pts += byId.get(id);
+              count++;
+            }
+          });
+
           return { name, pts, count, tier: getTier(pts), isAdmin: Boolean(users[name].isAdmin), isMod: Boolean(users[name].isMod) };
         });
+
         rows.sort((a, b) => b.pts - a.pts || b.count - a.count || a.name.localeCompare(b.name));
         const rowsHTML = rows.map((r, i) => {
           const rank = i + 1;
@@ -1832,7 +1865,7 @@
     function renderStats() {
       const completed = getCompletedSetForUser(currentUser);
       let totalPoints = 0, completedCount = 0;
-      challenges.forEach(c => { if (completed.has(c.id)) { totalPoints += Number(c.points) || 0; completedCount++; } });
+      challenges.forEach(c => { if (completed.has(String(c.id))) { totalPoints += Number(c.points) || 0; completedCount++; } });
       document.getElementById("statPoints").textContent = totalPoints.toFixed(2);
       document.getElementById("statCompleted").textContent = completedCount;
       document.getElementById("statTotal").textContent = challenges.length;
@@ -1855,8 +1888,8 @@
 
       let items = challenges.map((ch, idx) => ({ ...ch, rank: idx + 1 }));
       if (query) items = items.filter(ch => ch.name.toLowerCase().includes(query) || ch.creator.toLowerCase().includes(query) || ch.verifier.toLowerCase().includes(query));
-      if (status === "completed") items = items.filter(ch => completed.has(ch.id));
-      if (status === "uncompleted") items = items.filter(ch => !completed.has(ch.id));
+      if (status === "completed") items = items.filter(ch => completed.has(String(ch.id)));
+      if (status === "uncompleted") items = items.filter(ch => !completed.has(String(ch.id)));
       if (selectedTags.size > 0) {
         items = items.filter(ch => {
           const tags = new Set((ch.tags || []).map(t => t.toLowerCase()));
@@ -1874,7 +1907,7 @@
 
       listEl.innerHTML = "";
       items.forEach(ch => {
-        const isDone = completed.has(ch.id);
+        const isDone = completed.has(String(ch.id));
         const isExpanded = expandedChallengeId === ch.id;
         const group = document.createElement("div");
         group.className = "level-group";
