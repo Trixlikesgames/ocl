@@ -1026,16 +1026,16 @@
 
     function subscribeRealtime() {
       if (!supaClient) return;
-      supaChannel = supaClient
-        .channel("oats-live-sync")
-        .on("postgres_changes", { event: "*", schema: "public" }, () => {
+      const tables = ["challenges", "verifications", "completion_submissions", "level_submissions", "profiles"];
+      let channel = supaClient.channel("oats-live-sync");
+      tables.forEach(table => {
+        channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, () => {
           pullAllFromSupabase();
-        })
-        .subscribe((status, err) => {
-          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-            console.error("[Realtime status]", status, err);
-          }
         });
+      });
+      supaChannel = channel.subscribe((status, err) => {
+        console.log("[Realtime status]", status, err || "");
+      });
     }
 
     function saveChallenges() {
@@ -1054,9 +1054,9 @@
       localStorage.setItem(STORAGE_KEYS.levelSubmissions, JSON.stringify(levelSubmissions));
       syncLvlCloud();
     }
-    function saveUsers() {
+    function saveUsers(syncUsername = currentUser) {
       localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
-      if (currentUser) syncProfileCloud(currentUser);
+      if (syncUsername) syncProfileCloud(syncUsername);
     }
 
     // JSON Export (anyone) & Admin-only JSON Import
@@ -1158,7 +1158,7 @@
       const arr = Array.from(set);
       if (username && users[username]) {
         users[username].completed = arr;
-        saveUsers();
+        saveUsers(username);
       } else {
         localStorage.setItem(STORAGE_KEYS.guestCompleted, JSON.stringify(arr));
       }
@@ -1397,13 +1397,23 @@
           </div>
         `;
         card.querySelector("[data-accept-comp]")?.addEventListener("click", () => {
-          sub.status = "accepted"; sub.denyReason = "";
-          if (users[sub.player]) {
+          sub.status = "accepted";
+          sub.denyReason = "";
+
+          if (sub.player) {
+            if (!users[sub.player]) {
+              users[sub.player] = { completed: [], isAdmin: false, isMod: false, banned: false };
+            }
             const set = getCompletedSetForUser(sub.player);
-            set.add(sub.challengeId);
+            if (sub.challengeId) set.add(sub.challengeId);
             setCompletedSetForUser(sub.player, set);
           }
-          saveCompSubmissions(); renderAll();
+
+          saveCompSubmissions();
+          renderAll();
+          if (document.getElementById("leaderboardModal").classList.contains("open")) {
+            renderLeaderboard();
+          }
         });
         card.querySelector("[data-deny-comp]")?.addEventListener("click", () => {
           openDenyModal((reason) => { sub.status = "denied"; sub.denyReason = reason; saveCompSubmissions(); renderAll(); });
@@ -1623,7 +1633,7 @@
       } else {
         const challengeMap = new Map(challenges.map(c => [c.id, Number(c.points) || 0]));
         const rows = activeUsers.map(name => {
-          const done = users[name].completed || [];
+          const done = Array.from(new Set(users[name].completed || []));
           let pts = 0, count = 0;
           done.forEach(id => { if (challengeMap.has(id)) { pts += challengeMap.get(id); count++; } });
           return { name, pts, count, tier: getTier(pts), isAdmin: Boolean(users[name].isAdmin), isMod: Boolean(users[name].isMod) };
@@ -1642,11 +1652,11 @@
         body.innerHTML = `<table class="lb-table"><thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>Completed</th><th>Tier</th><th></th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
         body.querySelectorAll("[data-ban]").forEach(btn => btn.addEventListener("click", () => {
           const target = btn.dataset.ban;
-          showConfirm("Ban Account", `Ban "${target}"?`, () => { users[target].banned = true; saveUsers(); renderLeaderboard(); renderAll(); });
+          showConfirm("Ban Account", `Ban "${target}"?`, () => { users[target].banned = true; saveUsers(target); renderLeaderboard(); renderAll(); });
         }));
         body.querySelectorAll("[data-delete-account]").forEach(btn => btn.addEventListener("click", () => {
           const target = btn.dataset.deleteAccount;
-          showConfirm("Delete Account", `Permanently delete "${target}"?`, () => { delete users[target]; deleteRowCloud("profiles", "username", target); saveUsers(); renderLeaderboard(); renderAll(); });
+          showConfirm("Delete Account", `Permanently delete "${target}"?`, () => { delete users[target]; deleteRowCloud("profiles", "username", target); saveUsers(null); renderLeaderboard(); renderAll(); });
         }));
       }
 
@@ -1654,10 +1664,10 @@
         bannedSection.style.display = "block";
         bannedSection.innerHTML = `<div style="font-size:0.82rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; font-weight:700;">Banned Accounts</div>` +
           bannedUsers.map(u => `<div class="banned-item"><span><strong>${escapeHTML(u)}</strong></span><div class="mod-actions"><button class="btn btn-success btn-sm" data-unban="${escapeHTML(u)}" type="button">Unban</button><button class="btn btn-danger btn-sm" data-delete-account="${escapeHTML(u)}" type="button">Delete</button></div></div>`).join("");
-        bannedSection.querySelectorAll("[data-unban]").forEach(btn => btn.addEventListener("click", () => { users[btn.dataset.unban].banned = false; saveUsers(); renderLeaderboard(); renderAll(); }));
+        bannedSection.querySelectorAll("[data-unban]").forEach(btn => btn.addEventListener("click", () => { users[btn.dataset.unban].banned = false; saveUsers(btn.dataset.unban); renderLeaderboard(); renderAll(); }));
         bannedSection.querySelectorAll("[data-delete-account]").forEach(btn => btn.addEventListener("click", () => {
           const target = btn.dataset.deleteAccount;
-          showConfirm("Delete Account", `Permanently delete banned account "${target}"?`, () => { delete users[target]; deleteRowCloud("profiles", "username", target); saveUsers(); renderLeaderboard(); renderAll(); });
+          showConfirm("Delete Account", `Permanently delete banned account "${target}"?`, () => { delete users[target]; deleteRowCloud("profiles", "username", target); saveUsers(null); renderLeaderboard(); renderAll(); });
         }));
       } else {
         bannedSection.style.display = "none";
@@ -1676,7 +1686,7 @@
         document.getElementById("logoutBtn").addEventListener("click", () => { currentUser = null; isAdminUnlocked = false; isModUnlocked = false; localStorage.removeItem(STORAGE_KEYS.currentUser); renderAll(); });
         document.getElementById("deleteMyAccountBtn").addEventListener("click", () => {
           const target = currentUser;
-          showConfirm("Delete Your Account", `Permanently delete "${target}"?`, () => { delete users[target]; deleteRowCloud("profiles", "username", target); saveUsers(); currentUser = null; isAdminUnlocked = false; isModUnlocked = false; localStorage.removeItem(STORAGE_KEYS.currentUser); renderAll(); });
+          showConfirm("Delete Your Account", `Permanently delete "${target}"?`, () => { delete users[target]; deleteRowCloud("profiles", "username", target); saveUsers(null); currentUser = null; isAdminUnlocked = false; isModUnlocked = false; localStorage.removeItem(STORAGE_KEYS.currentUser); renderAll(); });
         });
       } else {
         area.innerHTML = `<button id="openLoginBtn" class="btn btn-primary" type="button">Log In</button><button id="openSignupBtn" class="btn" type="button">Sign Up</button>`;
@@ -1711,12 +1721,12 @@
         if (users[username]) { err.textContent = "That username is already taken."; return; }
         users[username] = { password, completed: [], isAdmin: false, isMod: false, banned: false };
         currentUser = username; localStorage.setItem(STORAGE_KEYS.currentUser, currentUser);
-        saveUsers(); closeModal("accountModal"); renderAll();
+        saveUsers(username); closeModal("accountModal"); renderAll();
       } else {
         if (!users[username] || users[username].password !== password) { err.textContent = "Invalid username or password."; return; }
         if (users[username].banned) { err.textContent = "This account has been banned."; return; }
         currentUser = username; localStorage.setItem(STORAGE_KEYS.currentUser, currentUser);
-        saveUsers(); closeModal("accountModal"); renderAll();
+        saveUsers(username); closeModal("accountModal"); renderAll();
       }
     });
 
@@ -1731,7 +1741,7 @@
       const code = document.getElementById("modCodeInput").value.trim();
       if (code === MOD_CODE) {
         isModUnlocked = true;
-        if (currentUser && users[currentUser]) { users[currentUser].isMod = true; saveUsers(); }
+        if (currentUser && users[currentUser]) { users[currentUser].isMod = true; saveUsers(currentUser); }
         closeModal("modAuthModal"); renderAll();
       } else { document.getElementById("modAuthError").textContent = "Incorrect mod code."; }
     });
@@ -1746,7 +1756,7 @@
       const code = document.getElementById("adminCodeInput").value.trim();
       if (code === ADMIN_CODE) {
         isAdminUnlocked = true;
-        if (currentUser && users[currentUser]) { users[currentUser].isAdmin = true; saveUsers(); }
+        if (currentUser && users[currentUser]) { users[currentUser].isAdmin = true; saveUsers(currentUser); }
         closeModal("adminAuthModal"); renderAll();
       } else { document.getElementById("adminAuthError").textContent = "Incorrect admin code."; }
     });
@@ -2020,6 +2030,7 @@
       if (activeTab === "submissions") renderCompletionSubmissions();
       if (activeTab === "level-submissions") renderLevelSubmissions();
       if (activeTab === "verifications") renderVerifications();
+      if (document.getElementById("leaderboardModal").classList.contains("open")) renderLeaderboard();
     }
 
     applyTheme(currentTheme);
